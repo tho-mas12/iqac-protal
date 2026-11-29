@@ -140,7 +140,10 @@ class FormBuilder {
   // Trigger auto-save
   triggerAutoSave() {
     if (!this._dirtyMetrics) this._dirtyMetrics = {};
-    if (this.activeSheetKey) this._dirtyMetrics[this.activeSheetKey] = true;
+    if (this.activeSheetKey) {
+      this._dirtyMetrics[this.activeSheetKey] = true;
+      this.updateActiveMetricTabToYellow();
+    }
 
     if (this.saveTimeout) clearTimeout(this.saveTimeout);
     const els = document.querySelectorAll('.card-save-indicator');
@@ -154,6 +157,16 @@ class FormBuilder {
       }
       this.showSaveIndicator();
     }, 350);
+  }
+
+  updateActiveMetricTabToYellow() {
+    if (!this.activeSheetKey) return;
+    const tab = document.getElementById(`metric-tab-${this.activeSheetKey}`);
+    if (tab) {
+      tab.className = 'px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer text-xs bg-amber-500 text-slate-950 font-black shadow-sm ring-2 ring-amber-400';
+      const dot = tab.querySelector('.status-dot');
+      if (dot) dot.className = 'status-dot w-2 h-2 rounded-full bg-slate-950 shrink-0';
+    }
   }
 
   // Determine traffic-light metric status:
@@ -1283,11 +1296,12 @@ class FormBuilder {
                 return `
                   <button 
                     type="button" 
+                    id="metric-tab-${s.key}"
                     onclick="formBuilder.switchSheet('${s.key}')" 
                     class="px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer text-xs ${colorClasses}"
                     title="${labelText} - Status: ${status === 'empty' ? 'Not Entered' : status === 'unsaved' ? 'Entered (Unsaved)' : 'Entered & Saved'}"
                   >
-                    <span class="w-2 h-2 rounded-full ${dotColor} shrink-0"></span>
+                    <span class="status-dot w-2 h-2 rounded-full ${dotColor} shrink-0"></span>
                     <span>${labelText}</span>
                     ${rowCount > 0 ? `
                       <span class="px-1.5 py-0.2 rounded-full text-[10px] ${isActive ? 'bg-black/20 text-white font-bold' : 'bg-white/80 text-slate-700 border border-slate-300 font-bold'}">
