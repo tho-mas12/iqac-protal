@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -460,6 +461,7 @@ export default function DirectorStatusPage() {
             </div>
           )}
         </main>
+        <Footer />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import Toast, { ToastMessage } from '@/components/Toast';
 import {
   HardDrive,
@@ -354,6 +355,7 @@ export default function AdminServerStatusPage() {
             </>
           )}
         </main>
+        <Footer />
       </div>
 
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}

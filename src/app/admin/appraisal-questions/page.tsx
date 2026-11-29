@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import Toast, { ToastMessage } from '@/components/Toast';
 import {
   ClipboardCheck,
@@ -624,6 +625,7 @@ export default function AdminAppraisalQuestionsPage() {
             )}
           </div>
         </main>
+        <Footer />
       </div>
 
       {/* ADD QUESTION MODAL */}

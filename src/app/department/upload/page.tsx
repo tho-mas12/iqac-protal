@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import {
   UploadCloud,
   Plus,
@@ -546,6 +547,7 @@ export default function UploadInvitationPage() {
             )}
           </div>
         </main>
+        <Footer />
       </div>
 
       {/* Add Invitation Modal */}

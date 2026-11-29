@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import Toast, { ToastMessage } from '@/components/Toast';
 import {
   Activity,
@@ -499,6 +500,7 @@ export default function ActionLogsPage() {
             </div>
           </div>
         </main>
+        <Footer />
       </div>
 
       {toast && <Toast toast={toast} onClose={() => setToast(null)} />}

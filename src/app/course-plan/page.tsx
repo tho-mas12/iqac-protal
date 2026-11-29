@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 
 export default function CoursePlanPortalPage() {
   const router = useRouter();
@@ -129,6 +130,7 @@ export default function CoursePlanPortalPage() {
             />
           )}
         </main>
+        <Footer />
       </div>
     </div>
   );

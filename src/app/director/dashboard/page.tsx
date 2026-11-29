@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import StatCard from '@/components/StatCard';
 import {
   Layers,
@@ -377,6 +378,7 @@ export default function DirectorDashboard() {
             )}
           </div>
         </main>
+        <Footer />
       </div>
 
       {/* Full Screen Review Modal with Split View */}

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import Toast, { ToastMessage } from '@/components/Toast';
 import {
   Layers,
@@ -1132,6 +1133,7 @@ export default function CommonAdminDashboard() {
             </button>
           </div>
         </main>
+        <Footer />
       </div>
 
       {/* ============================================================== */}

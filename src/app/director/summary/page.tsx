@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import {
   Building2,
   FolderOpen,
@@ -353,6 +354,7 @@ export default function DirectorSummaryPage() {
             )}
           </div>
         </main>
+        <Footer />
       </div>
     </div>
   );

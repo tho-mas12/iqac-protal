@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import Footer from '@/components/Footer';
 import {
   ClipboardCheck,
   Sparkles,
@@ -377,9 +378,7 @@ export default function PerformanceAppraisalPage() {
       </main>
 
         {/* Footer */}
-        <footer className="relative z-10 w-full py-4 text-center text-xs font-semibold text-slate-500 border-t border-[#4F8FC0]/20 bg-white/70 backdrop-blur-xs">
-          <p>© 2026 Internal Quality Assurance Cell (IQAC), St. Joseph&apos;s College (Autonomous). Powered by FrontierWox Tech.</p>
-        </footer>
+        <Footer />
 
         {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
       </div>

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import {
   KeyRound,
   ShieldCheck,
@@ -231,6 +232,7 @@ export default function AccessDepartmentsPage() {
             )}
           </div>
         </main>
+        <Footer />
       </div>
     </div>
   );

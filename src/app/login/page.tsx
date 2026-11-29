@@ -120,10 +120,10 @@ export default function LoginPage() {
           </div>
 
           <h1 className="text-xl sm:text-2xl font-black text-[#26648E] font-crest tracking-tight">
-            ST. JOSEPH&apos;S COLLEGE
+            Internal Quality Assurance Cell
           </h1>
           <p className="text-xs font-bold text-slate-700 mt-1">
-            (Autonomous)
+            ST. JOSEPH&apos;S COLLEGE (Autonomous)
           </p>
           <p className="text-xs font-bold text-slate-600 mt-0.5">
             Tiruchirappalli - 620 002
@@ -208,12 +208,26 @@ export default function LoginPage() {
       </div>
 
       {/* Institutional Footer */}
-      <footer className="relative z-10 mt-6 text-center text-xs font-semibold text-slate-500 max-w-md px-4">
-        <p>Internal Quality Assurance Cell (IQAC)</p>
-        <p className="text-[11px] text-slate-400 mt-0.5">
-          St. Joseph&apos;s College (Autonomous), Tiruchirappalli - 620 002
+      <footer className="relative z-10 mt-6 text-center text-xs font-medium text-slate-500 max-w-md px-4">
+        <p>
+          Design &amp; developed by{' '}
+          <span className="font-bold text-[#26648E]">Internal Quality Assurance Cell</span>
         </p>
       </footer>
+
+      {/* Powered by Company Logo (Small Curved Rectangle at bottom right) */}
+      <div className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-20 pointer-events-auto">
+        <div className="bg-white/95 backdrop-blur-md p-1 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg transition-all duration-300 hover:scale-105 flex items-center justify-center">
+          <Image
+            src="/frontierwox-logo.png"
+            alt="Powered by FrontierWox Tech Private Limited"
+            width={120}
+            height={50}
+            className="h-9 sm:h-11 w-auto object-contain rounded-xl"
+            priority
+          />
+        </div>
+      </div>
 
       {/* Session Lock Conflict Modal Popup */}
       {sessionConflictModal && (

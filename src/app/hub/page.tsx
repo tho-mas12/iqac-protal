@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import {
   FileText,
   BarChart3,
@@ -612,6 +613,7 @@ export default function StaffCommonDashboard() {
           </div>
 
         </main>
+        <Footer />
       </div>
     </div>
   );

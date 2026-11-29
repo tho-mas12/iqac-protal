@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import {
   AlertTriangle,
   UploadCloud,
@@ -361,6 +362,7 @@ export default function RemarksPage() {
             </div>
           )}
         </main>
+        <Footer />
       </div>
     </div>
   );

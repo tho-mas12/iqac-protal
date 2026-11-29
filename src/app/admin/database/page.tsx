@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import Toast, { ToastMessage } from '@/components/Toast';
 import {
   Database,
@@ -508,6 +509,7 @@ export default function AdminDatabasePage() {
             )}
           </div>
         </main>
+        <Footer />
       </div>
 
       {/* VIEW RECORD MODAL */}

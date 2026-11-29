@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import {
   Building2,
   KeyRound,
@@ -252,6 +253,7 @@ export default function DepartmentInfoPage() {
             </div>
           </div>
         </main>
+        <Footer />
       </div>
     </div>
   );

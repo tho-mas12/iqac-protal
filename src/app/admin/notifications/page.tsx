@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import Toast, { ToastMessage } from '@/components/Toast';
 import {
   MessageSquare,
@@ -454,6 +455,7 @@ export default function AdminNotificationSettingsPage() {
             </div>
           </div>
         </main>
+        <Footer />
       </div>
     </div>
   );

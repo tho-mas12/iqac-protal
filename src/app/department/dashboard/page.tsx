@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import StatCard from '@/components/StatCard';
 import GuidelinesModal from '@/components/GuidelinesModal';
 import AnnouncementTicker from '@/components/AnnouncementTicker';
@@ -617,6 +618,7 @@ export default function DepartmentDashboard() {
             )}
           </div>
         </main>
+        <Footer />
       </div>
     </div>
   );

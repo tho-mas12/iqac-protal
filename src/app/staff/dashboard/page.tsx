@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import StatCard from '@/components/StatCard';
 import MailComposerModal from '@/components/MailComposerModal';
 import StatusStepper from '@/components/StatusStepper';
@@ -837,6 +838,7 @@ export default function StaffDashboard() {
             )}
           </div>
         </main>
+        <Footer />
       </div>
 
       {/* Detail & History Modal */}
