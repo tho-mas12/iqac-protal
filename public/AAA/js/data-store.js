@@ -734,7 +734,7 @@ class DataStore {
     return found ? found.code : 'cs';
   }
 
-  // Deduplicate all metric rows across attribute tables before saving to database
+  // Clean and ensure serial numbers across attribute tables before saving to database (never drop user rows)
   deduplicateSubmissionData(data) {
     if (!data || !data.attributeFormData) return data;
     const cards = data.attributeFormData;
@@ -744,11 +744,11 @@ class DataStore {
       for (const sheetKey in card) {
         const val = card[sheetKey];
         if (Array.isArray(val)) {
-          card[sheetKey] = this.deduplicateRowArray(val);
+          card[sheetKey] = this.cleanAndIndexRows(val);
         } else if (val && typeof val === 'object') {
           for (const subKey in val) {
             if (Array.isArray(val[subKey])) {
-              val[subKey] = this.deduplicateRowArray(val[subKey]);
+              val[subKey] = this.cleanAndIndexRows(val[subKey]);
             }
           }
         }
@@ -757,28 +757,11 @@ class DataStore {
     return data;
   }
 
-  deduplicateRowArray(rows) {
-    if (!Array.isArray(rows) || rows.length <= 1) return rows;
-    const seen = new Set();
-    const result = [];
-    rows.forEach(r => {
-      if (!r || typeof r !== 'object') return;
-      // Filter out sno, submitted_by, id to compute content signature
-      const nonMetaEntries = Object.entries(r).filter(([k]) => k !== 'sno' && k !== 's_no' && k !== 'sl_no' && k !== 'submitted_by' && k !== 'id');
-      const hasAnyContent = nonMetaEntries.some(([, v]) => String(v || '').trim() !== '');
-      if (!hasAnyContent) {
-        if (result.length === 0) result.push(r);
-        return;
-      }
-      const signature = nonMetaEntries
-        .map(([k, v]) => `${k}:${String(v || '').trim().toLowerCase()}`)
-        .sort()
-        .join('|');
-      if (!seen.has(signature)) {
-        seen.add(signature);
-        result.push(r);
-      }
-    });
+  cleanAndIndexRows(rows) {
+    if (!Array.isArray(rows)) return [];
+    // Only filter out null / non-object entries.
+    // NEVER drop user-added rows, blank rows, duplicate rows, or bulk-added rows!
+    const result = rows.filter(r => r && typeof r === 'object');
     // Re-index serial numbers
     result.forEach((r, idx) => {
       if (r.sno !== undefined) r.sno = String(idx + 1);
@@ -786,6 +769,10 @@ class DataStore {
       if (r.sl_no !== undefined) r.sl_no = String(idx + 1);
     });
     return result;
+  }
+
+  deduplicateRowArray(rows) {
+    return this.cleanAndIndexRows(rows);
   }
 
   async saveToServer(isFinalSubmit = false) {
@@ -870,6 +857,9 @@ class DataStore {
           }
           localStorage.setItem(STORAGE_KEY_PREFIX + academicYear + '_' + this.activeDepartment, JSON.stringify(this.data));
           localStorage.setItem(STORAGE_KEY_PREFIX + this.activeDepartment, JSON.stringify(this.data));
+          if (window.formBuilder) {
+            window.formBuilder._dirtyMetrics = {};
+          }
           this.notify();
           return true;
         }

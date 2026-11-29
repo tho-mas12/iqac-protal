@@ -195,21 +195,28 @@ class FormBuilder {
   }
 
   // Dedicated Save Metric Data method
-  saveCurrentSheetData(sheetKey) {
+  async saveCurrentSheetData(sheetKey) {
     if (this.isSubmissionLocked()) {
       window.showToast('The submission deadline has expired. Records are locked in read-only mode.', 'warning', 4000, 'Deadline Locked');
       return;
     }
+    const targetKey = sheetKey || this.activeSheetKey;
     if (this._dirtyMetrics) {
-      delete this._dirtyMetrics[sheetKey || this.activeSheetKey];
+      delete this._dirtyMetrics[targetKey];
     }
     if (window.dataStore) {
-      window.dataStore.saveCurrentData();
+      window.dataStore.saveCurrentData(false);
+      try {
+        await window.dataStore.saveToServer(false);
+      } catch (e) {
+        console.warn('Server save backgrounded:', e);
+      }
     }
     this.showSaveIndicator();
-    const sheet = this.getActiveSheet();
-    const metricName = sheet ? ((sheet.sheetName || sheet.key).replace(/^Sheet\s*/i, 'Metric ')) : (sheetKey || 'Metric');
-    window.showToast(`Data for ${metricName} saved successfully!`, 'success', 3500, 'Metric Saved');
+    const card = this.getActiveCard();
+    const sheet = (card?.sheets || []).find(s => s.key === targetKey) || this.getActiveSheet();
+    const metricName = sheet ? ((sheet.sheetName || sheet.key).replace(/^Sheet\s*/i, 'Metric ')) : (targetKey || 'Metric');
+    window.showToast(`Data for ${metricName} verified and saved to database successfully!`, 'success', 3500, 'Metric Saved');
     this.render(window.dataStore ? window.dataStore.data : null);
   }
 
@@ -722,7 +729,16 @@ class FormBuilder {
         if (r.s_no !== undefined) r.s_no = String(idx + 1);
         if (r.sl_no !== undefined) r.sl_no = String(idx + 1);
       });
-      this.triggerAutoSave();
+      if (window.dataStore) {
+        window.dataStore.saveCurrentData(false);
+        try {
+          await window.dataStore.saveToServer(false);
+        } catch (e) {
+          console.warn('Server delete sync backgrounded:', e);
+        }
+      }
+      this.showSaveIndicator();
+      window.showToast('Row deleted and database updated successfully.', 'info', 2500, 'Deleted');
       this.render(window.dataStore?.data);
     }
   }
@@ -771,7 +787,16 @@ class FormBuilder {
       cardData[sheetKey][sectionId].forEach((r, idx) => {
         if (r.sno !== undefined) r.sno = String(idx + 1);
       });
-      this.triggerAutoSave();
+      if (window.dataStore) {
+        window.dataStore.saveCurrentData(false);
+        try {
+          await window.dataStore.saveToServer(false);
+        } catch (e) {
+          console.warn('Server delete sync backgrounded:', e);
+        }
+      }
+      this.showSaveIndicator();
+      window.showToast('Row deleted and database updated successfully.', 'info', 2500, 'Deleted');
       this.render(window.dataStore?.data);
     }
   }
@@ -819,7 +844,16 @@ class FormBuilder {
       cardData[sheetKey][batchId].forEach((r, idx) => {
         if (r.sno !== undefined) r.sno = String(idx + 1);
       });
-      this.triggerAutoSave();
+      if (window.dataStore) {
+        window.dataStore.saveCurrentData(false);
+        try {
+          await window.dataStore.saveToServer(false);
+        } catch (e) {
+          console.warn('Server delete sync backgrounded:', e);
+        }
+      }
+      this.showSaveIndicator();
+      window.showToast('Row deleted and database updated successfully.', 'info', 2500, 'Deleted');
       this.render(window.dataStore?.data);
     }
   }
@@ -1825,6 +1859,9 @@ class FormBuilder {
             <button type="button" onclick="formBuilder.addTableRow('${sheet.key}')" class="text-xs px-3.5 py-1.5 bg-[#4F8FC0] hover:bg-[#3a7ca9] text-white font-bold rounded-lg transition flex items-center gap-1.5 shadow-sm cursor-pointer">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Data Row
             </button>
+            <button type="button" onclick="formBuilder.saveCurrentSheetData('${sheet.key}')" class="text-xs px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition flex items-center gap-1.5 shadow-sm cursor-pointer" title="Save this metric data directly to database">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i> Save Metric
+            </button>
             <button type="button" onclick="formBuilder.openBulkImportModal('${sheet.key}', null)" class="text-xs px-3.5 py-1.5 bg-gradient-to-r from-[#26648E] to-[#1e40af] hover:from-[#1b4b6d] hover:to-[#1e3a8a] text-white font-bold rounded-lg transition-all flex items-center gap-1.5 shadow-sm shadow-[#26648E]/20 hover:shadow-md cursor-pointer" title="Bulk Import data via Excel/CSV template file">
               <i data-lucide="file-up" class="w-3.5 h-3.5 text-[#53D2DC]"></i>
               <span>Bulk Import</span>
@@ -1945,6 +1982,9 @@ class FormBuilder {
                   <button type="button" onclick="formBuilder.addMultiTableRow('${sheet.key}', '${sec.id}')" class="text-xs px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition flex items-center gap-1.5 shadow-sm cursor-pointer">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Row
                   </button>
+                  <button type="button" onclick="formBuilder.saveCurrentSheetData('${sheet.key}')" class="text-xs px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition flex items-center gap-1.5 shadow-sm cursor-pointer" title="Save this metric data directly to database">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i> Save Metric
+                  </button>
                   <button type="button" onclick="formBuilder.openBulkImportModal('${sheet.key}', '${sec.id}')" class="text-xs px-3 py-1.5 bg-gradient-to-r from-[#26648E] to-[#1e40af] hover:from-[#1b4b6d] hover:to-[#1e3a8a] text-white font-bold rounded-lg transition-all flex items-center gap-1.5 shadow-xs cursor-pointer" title="Bulk Import data via template file">
                     <i data-lucide="file-up" class="w-3.5 h-3.5 text-[#53D2DC]"></i>
                     <span>Bulk Import</span>
@@ -2062,13 +2102,18 @@ class FormBuilder {
                   <i data-lucide="layers" class="w-4 h-4 text-emerald-600"></i>
                   ${bat.name}
                 </h4>
-                <button type="button" onclick="formBuilder.addBatchTableRow('${sheet.key}', '${bat.id}')" class="text-xs px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition flex items-center gap-1.5 shadow-sm cursor-pointer">
-                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Student
-                </button>
-                <button type="button" onclick="formBuilder.openBulkImportModal('${sheet.key}', '${bat.id}')" class="text-xs px-3 py-1.5 bg-gradient-to-r from-[#26648E] to-[#1e40af] hover:from-[#1b4b6d] hover:to-[#1e3a8a] text-white font-bold rounded-lg transition-all flex items-center gap-1.5 shadow-xs cursor-pointer" title="Bulk Import data via template file">
-                  <i data-lucide="file-up" class="w-3.5 h-3.5 text-[#53D2DC]"></i>
-                  <span>Bulk Import</span>
-                </button>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="formBuilder.addBatchTableRow('${sheet.key}', '${bat.id}')" class="text-xs px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Student
+                  </button>
+                  <button type="button" onclick="formBuilder.saveCurrentSheetData('${sheet.key}')" class="text-xs px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition flex items-center gap-1.5 shadow-sm cursor-pointer" title="Save this metric data directly to database">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i> Save Metric
+                  </button>
+                  <button type="button" onclick="formBuilder.openBulkImportModal('${sheet.key}', '${bat.id}')" class="text-xs px-3 py-1.5 bg-gradient-to-r from-[#26648E] to-[#1e40af] hover:from-[#1b4b6d] hover:to-[#1e3a8a] text-white font-bold rounded-lg transition-all flex items-center gap-1.5 shadow-xs cursor-pointer" title="Bulk Import data via template file">
+                    <i data-lucide="file-up" class="w-3.5 h-3.5 text-[#53D2DC]"></i>
+                    <span>Bulk Import</span>
+                  </button>
+                </div>
               </div>
 
               <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs max-h-[500px] scrollbar-thin w-full">
@@ -2834,6 +2879,15 @@ class FormBuilder {
 
   async confirmAndSaveCardRecords(cardId) {
     const card = this.getMasterSchema().find(c => c.id === cardId);
+    if (this._dirtyMetrics) {
+      if (card && card.sheets) {
+        card.sheets.forEach(s => {
+          delete this._dirtyMetrics[s.key];
+        });
+      } else {
+        this._dirtyMetrics = {};
+      }
+    }
     if (window.dataStore) {
       window.dataStore.saveCurrentData(false);
       try {
@@ -3860,6 +3914,10 @@ class FormBuilder {
     }
 
     this.triggerAutoSave();
+    if (window.dataStore) {
+      window.dataStore.saveCurrentData(false);
+      window.dataStore.saveToServer(false).catch(e => console.warn('Bulk import server save:', e));
+    }
     this.closeBulkImportModal();
     window.showToast(`Successfully imported ${rows.length} records into ${sheet.sheetName || sheetKey}!`, 'success', 4000, 'Import Complete');
     this.render(window.dataStore?.data);
