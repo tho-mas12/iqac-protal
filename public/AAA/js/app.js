@@ -404,10 +404,18 @@ class App {
       return;
     } else if (val) {
       window.dataStore.setActiveYear(val);
+      const activeDept = window.dataStore.activeDepartment || 'PG & Research Department of Computer Science';
+      window.dataStore.loadDepartmentFromServer(activeDept).then(() => {
+        this.onDataUpdated(window.dataStore.data);
+        if (this.currentView === 'form' && window.formBuilder) {
+          window.formBuilder.render();
+        }
+      });
       window.showToast(`Active Academic Year switched to "${val}". Previous year records safely preserved.`, 'success', 3500, 'Academic Year Switched');
     }
 
     this.refreshYearSelectors();
+    this.refreshDeptSelectors();
     this.onDataUpdated(window.dataStore.data);
   }
 

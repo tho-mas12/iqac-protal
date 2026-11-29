@@ -123,9 +123,29 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { department_id, department_code, department_name, academic_year, data, is_final_submit, submitted_by } = body;
 
-    const deptName = (department_name || 'Department').trim();
+    const requestedDeptName = (department_name || 'Department').trim();
     const year = (academic_year || '2026 - 2027').trim();
     const submitter = extractUsername(req, submitted_by);
+
+    let deptName = requestedDeptName;
+    try {
+      const token = req.cookies.get('iqac_token')?.value;
+      if (token) {
+        const parts = token.split('.');
+        if (parts.length === 3) {
+          const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf8'));
+          const r = String(payload?.role || '').toUpperCase();
+          if (r !== 'ADMIN' && r !== 'DIRECTOR' && r !== 'ADMINISTRATOR') {
+            if (payload?.departmentId) {
+              const uDept = await prisma.department.findUnique({ where: { id: payload.departmentId } });
+              if (uDept?.name) {
+                deptName = uDept.name;
+              }
+            }
+          }
+        }
+      }
+    } catch {}
 
     if (!data) {
       return NextResponse.json({ error: 'Audit data is required' }, { status: 400 });

@@ -96,6 +96,18 @@ class DataStore {
       console.warn('Could not fetch remote departments list from MySQL:', err);
     }
 
+    // Dynamic Master Schema Fetch: load server database customized questions if edited by admin
+    try {
+      const sRes = await fetch('/api/aaa/schema');
+      if (sRes.ok) {
+        const sJson = await sRes.json();
+        if (sJson.success && sJson.schema && Array.isArray(sJson.schema)) {
+          localStorage.setItem('IQAC_AAA_MASTER_CARDS_SCHEMA', JSON.stringify(sJson.schema));
+          window.ALL_ATTRIBUTES_CARDS_SCHEMA = sJson.schema;
+        }
+      }
+    } catch (sErr) {}
+
     let deptList = this.getDepartmentList();
     if (!deptList || deptList.length === 0) {
       deptList = [
@@ -118,9 +130,10 @@ class DataStore {
         const sso = JSON.parse(ssoRaw);
         const r = (sso.invitationRole || sso.role || '').toUpperCase();
         const isCentralRole = (r === 'ADMIN' || r === 'DIRECTOR' || r === 'ADMINISTRATOR');
-        if (!isCentralRole && sso.department?.name) {
-          ssoDeptName = sso.department.name;
-          ssoDeptId = sso.department.id;
+        const candidateDept = sso.department?.name || sso.department?.department_name || sso.department?.departmentName || sso.department_name;
+        if (!isCentralRole && candidateDept) {
+          ssoDeptName = candidateDept;
+          ssoDeptId = sso.department?.id || sso.department?.department_id || candidateDept;
         }
       }
     } catch (e) {}
@@ -594,12 +607,30 @@ class DataStore {
   }
 
   getDepartmentList() {
+    let list = [];
     try {
-      const list = localStorage.getItem(DEPT_LIST_KEY);
-      return list ? JSON.parse(list) : [];
+      const raw = localStorage.getItem(DEPT_LIST_KEY);
+      if (raw) list = JSON.parse(raw);
     } catch (e) {
-      return [];
+      list = [];
     }
+    if (!Array.isArray(list) || list.length === 0) {
+      list = [
+        'Internal Quality Assurance Cell (IQAC)',
+        'Artificial Intelligence', 'Biochemistry', 'Biotechnology', 'Botany',
+        'Business Administration', 'Chemistry', 'Commerce', 'Computer Science',
+        'Counselling Psychology', 'Data Science', 'Economics', 'Electronic',
+        'English', 'French', 'Hindi', 'History', 'Human Resource Management',
+        'Information Technology', 'Mathematics', 'Physics', 'Sanskrit',
+        'Statistics', 'Tamil', 'Visual Communication'
+      ];
+    }
+    // Ensure IQAC testing department is always available for admin testing
+    const hasIqac = list.some(d => d.toLowerCase().includes('iqac'));
+    if (!hasIqac) {
+      list.unshift('Internal Quality Assurance Cell (IQAC)');
+    }
+    return list;
   }
 
   saveDepartmentList(list) {
@@ -762,14 +793,27 @@ class DataStore {
     this.deduplicateSubmissionData(this.data);
     const deptId = this.getDepartmentId();
     const deptCode = this.getDepartmentCode();
-    const deptName = this.data.departmentInfo.departmentName || this.activeDepartment;
-    const academicYear = this.getActiveYear();
 
     let ssoUser = null;
     try {
       const ssoRaw = localStorage.getItem('IQAC_SSO_USER');
       if (ssoRaw) ssoUser = JSON.parse(ssoRaw);
     } catch (e) {}
+
+    const r = (ssoUser?.invitationRole || ssoUser?.role || '').toUpperCase();
+    const isCentralRole = (r === 'ADMIN' || r === 'DIRECTOR' || r === 'ADMINISTRATOR');
+    const ssoDeptName = ssoUser?.department?.name || ssoUser?.department?.department_name || ssoUser?.department?.departmentName || ssoUser?.department_name;
+
+    // Strict department binding: Non-central department logins ALWAYS write under their real department name!
+    const deptName = (!isCentralRole && ssoDeptName)
+      ? ssoDeptName
+      : (this.activeDepartment || this.data.departmentInfo.departmentName || 'Internal Quality Assurance Cell (IQAC)');
+
+    if (this.data.departmentInfo) {
+      this.data.departmentInfo.departmentName = deptName;
+    }
+
+    const academicYear = this.getActiveYear();
     const submittedBy = ssoUser?.username || 'STAFF';
 
     try {

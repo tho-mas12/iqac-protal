@@ -1718,6 +1718,15 @@ class AdminDashboard {
       if (window.ALL_ATTRIBUTES_CARDS_SCHEMA) {
         window.ALL_ATTRIBUTES_CARDS_SCHEMA = cards;
       }
+
+      // Dual-save updated schema to server database
+      try {
+        fetch('/api/aaa/schema', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ schema: cards })
+        });
+      } catch (postErr) {}
     } catch (err) {
       console.warn('Failed to save updated schema to localStorage:', err);
     }

@@ -82,7 +82,33 @@ export async function GET(req: NextRequest) {
     });
 
     // Unique department names for filters and dropdowns
-    const departmentNames = Array.from(new Set(dbDepts.map(d => d.name).filter(Boolean))).sort();
+    let departmentNames = Array.from(new Set(dbDepts.map(d => d.name).filter(Boolean))).sort();
+
+    // Ensure Internal Quality Assurance Cell (IQAC) is included for admin testing
+    const hasIqac = departmentNames.some(n => n.toLowerCase().includes('iqac'));
+    if (!hasIqac) {
+      departmentNames.unshift('Internal Quality Assurance Cell (IQAC)');
+      departments.unshift({
+        id: 'iqac-cell-test',
+        numId: 0,
+        code: 'IQAC',
+        name: 'Internal Quality Assurance Cell (IQAC)',
+        shift: 'Shift I',
+        school: 'Institutional IQAC Testing Cell',
+        hod_name: 'IQAC Coordinator',
+        coordinator_name: 'IQAC Administrator',
+        status: 'draft',
+        is_locked: false,
+        last_updated: '-',
+        submitted_at: null,
+        submitted_by: null,
+        pubs: 0,
+        grants: 0,
+        patents: 0,
+        vacCc: 0,
+        moocPct: '0%',
+      });
+    }
 
     return NextResponse.json({
       success: true,

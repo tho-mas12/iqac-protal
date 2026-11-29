@@ -329,17 +329,108 @@ class FormBuilder {
   // 1. If column label has bracket (...) with / or ,, make that question a dropdown with those options.
   // 2. If the bracket contains 'etc.' or 'etc', include 'Other' as an option with a custom input box.
   // 3. In all other dropdowns, 'Other' is removed.
-  getDropdownOptions(label, key = '') {
+  getDropdownOptions(label, key = '', sheetKey = '') {
     const rawLabel = (label || '').trim();
     const lbl = rawLabel.toLowerCase();
     const k = (key || '').toLowerCase();
+    const sk = String(sheetKey || '').trim().toLowerCase();
 
-    // EXCLUSION: Purpose of Collaboration (Sheet 9.12) must be a standard text input box, NOT a dropdown!
+    // ================= 1. EXPLICIT INPUT BOX OVERRIDES (NO DROPDOWN) =================
+    // Purpose of Collaboration (Sheet 9.12)
     if (lbl.includes('purpose of collaboration') || k.includes('purpose_of_collaboration') || lbl === 'purpose of collaboration') {
       return null;
     }
+    // Metric 1.1: Programme Name (Commerce CA, History, etc.,) -> Remove dropdown, ONLY input box
+    if (lbl.includes('programme name') || lbl.includes('program name') || k === 'programmename' || k === 'programme_name') {
+      return null;
+    }
+    // Metric 1.3: Name and Address of Place Visited (In case of FV/IV) -> Remove dropdown, ONLY input box
+    if (lbl.includes('place visited') || lbl.includes('fv/iv') || lbl.includes('fv / iv') || k.includes('placevisited')) {
+      return null;
+    }
+    // Metric 1.9: Cycle (incase the platform is SWAYAM / NPTEL) -> Remove dropdown in 1.9, ONLY input box
+    if ((sk === '1.9' || sk === 'sheet_1_9') && lbl.includes('cycle')) {
+      return null;
+    }
+    // Metric 1.9: Duration (Weeks for SWAYAM/NPTEL, Hrs for others) -> Remove dropdown, ONLY input box
+    if (lbl.includes('duration (weeks for swayam') || lbl.includes('weeks for swayam/nptel') || (lbl.includes('duration') && lbl.includes('hrs for others'))) {
+      return null;
+    }
+    // Metric 2.3: Nature of Body/Committee (Academic /Co-curricular Administrative Bodies /External Member...) -> ONLY input box
+    if (lbl.includes('nature of body') || lbl.includes('body/committee') || lbl.includes('body / committee') || k.includes('nature_of_body') || k.includes('natureofbody')) {
+      return null;
+    }
+    // Metric 9.7: Name of the PI (CI, if applicable) -> Remove dropdown, ONLY input box
+    if (lbl.includes('name of the pi') || (lbl.includes('pi') && lbl.includes('ci, if applicable')) || k === 'nameofpi' || k === 'name_of_pi') {
+      return null;
+    }
 
-    // 1. Dynamic Bracket Detection for Options: (Option A / Option B) or (Option A, Option B, etc.)
+    // ================= 2. EXPLICIT DROPDOWN OVERRIDES =================
+
+    // Metric 1.1: PG / UG (MSc, BA, BSc, BCom, etc.,) -> ONLY PG and UG, remove others
+    if (lbl.includes('pg / ug') || lbl.includes('pg/ug') || (lbl.includes('pg') && lbl.includes('ug') && !lbl.includes('programme'))) {
+      return ['', 'PG', 'UG'];
+    }
+
+    // Metric 1.2 & Global: (Mention YES/NO) -> ONLY YES, NO in all attributes & metrics
+    if (lbl.includes('mention yes') || lbl.includes('yes/no') || lbl.includes('yes / no') || lbl.includes('(yes/no)') || lbl.includes('(yes / no)') || lbl.includes('iks based') || lbl.includes('multidisciplinary') || lbl.includes('whether part of csr') || lbl.includes('is csr') || lbl.includes('hands on')) {
+      return ['', 'YES', 'NO'];
+    }
+
+    // Metric 2.3: Position (Chairperson, Member, University Nominee, External Expert etc.)
+    // Change 'External Expert etc.' into 'External Expert'
+    if (lbl.includes('position') && (lbl.includes('chairperson') || lbl.includes('nominee') || lbl.includes('external expert'))) {
+      return ['', 'Chairperson', 'Member', 'University Nominee', 'External Expert'];
+    }
+
+    // Metric 2.7: Refresher Course/Orientation Programme/Short-Term Course/Faculty Development Programme/others
+    if (lbl.includes('refresher course') || lbl.includes('orientation programme') || (lbl.includes('short-term course') && lbl.includes('faculty development programme'))) {
+      return ['', 'Refresher Course', 'Orientation Programme', 'Short-Term Course', 'Faculty Development Programme', 'Others'];
+    }
+
+    // Metric 2.12: Platform offering MOOC (SWAYAM/NPTEL, Recognized Platforms by the Departments (Coursera, EdX, Udemy, etc.), SWAYAM PLUS
+    // Include Coursera, SWAYAM, NPTEL, EdX, Udemy, SWAYAM PLUS, Others
+    if (lbl.includes('platform offering mooc') || (lbl.includes('mooc') && (lbl.includes('coursera') || lbl.includes('swayam plus')))) {
+      return ['', 'SWAYAM', 'NPTEL', 'Coursera', 'EdX', 'Udemy', 'SWAYAM PLUS', 'Others'];
+    }
+
+    // Metric 2.12: Cycle (incase the platform is SWAYAM / NPTEL)
+    // Change 'incase the platform is SWAYAM' into 'SWAYAM'
+    if (lbl.includes('cycle') && (lbl.includes('swayam') || lbl.includes('nptel'))) {
+      return ['', 'SWAYAM', 'NPTEL'];
+    }
+
+    // Metric 5.1 & Metric 5.2: Platform (OFFLINE/JosTEL/if others, mention the name platform) -> OFFLINE, JosTEL, Others
+    if (lbl.includes('jostel') || (lbl.includes('platform') && lbl.includes('offline') && (lbl.includes('jostel') || lbl.includes('others')))) {
+      return ['', 'OFFLINE', 'JosTEL', 'Others'];
+    }
+
+    // Metric 6.4: Nature of Club (Technical/Cultural/Domain/Others) -> add Others
+    if (lbl.includes('nature of club') || (lbl.includes('club') && lbl.includes('technical') && lbl.includes('cultural'))) {
+      return ['', 'Technical', 'Cultural', 'Domain', 'Others'];
+    }
+
+    // Metric 8.1: Type of Competitive Exam (NET/ SET/ GATE /CAT /UPSC/TNPSC/JAM/Others) -> add Others
+    if (lbl.includes('competitive exam') || (lbl.includes('net') && lbl.includes('set') && lbl.includes('gate') && lbl.includes('upsc'))) {
+      return ['', 'NET', 'SET', 'GATE', 'CAT', 'UPSC', 'TNPSC', 'JAM', 'Others'];
+    }
+
+    // Metric 8.2: Nature (culturals/sports events/any other, specify ) -> only culturals, sports events, Others
+    if (lbl.includes('culturals/sports') || lbl.includes('culturals / sports') || (lbl.includes('culturals') && lbl.includes('sports events'))) {
+      return ['', 'Culturals', 'Sports Events', 'Others'];
+    }
+
+    // Metric 9.8: Published in (SCOPUS/WEB OF SCIENCE/OTHERS) -> add OTHERS
+    if (lbl.includes('published in') || (lbl.includes('scopus') && lbl.includes('web of science'))) {
+      return ['', 'SCOPUS', 'WEB OF SCIENCE', 'OTHERS'];
+    }
+
+    // Metric 9.8 & Metric 9.9: National / International -> Dropdown
+    if (lbl.includes('national / international') || lbl.includes('national/international') || lbl === 'national / international') {
+      return ['', 'National', 'International'];
+    }
+
+    // ================= 3. DYNAMIC BRACKET DETECTION FOR GENERIC OPTIONS =================
     const bracketMatch = rawLabel.match(/\(([^)]+)\)/);
     if (bracketMatch) {
       const inner = bracketMatch[1].trim();
@@ -354,22 +445,18 @@ class FormBuilder {
         if (cleanParts.length >= 2) {
           const finalOpts = ['', ...cleanParts];
           if (hasEtc) {
-            finalOpts.push('Other');
+            finalOpts.push('Others');
           }
           return finalOpts;
         }
       }
     }
 
-    // 2. Predefined Categories (strictly without 'Other' unless label includes etc.)
+    // ================= 4. PREDEFINED CATEGORIES =================
     let opts = null;
 
-    // PG / UG (Sheet 1.1)
-    if (lbl.includes('pg / ug') || lbl.includes('pg/ug') || (lbl.includes('pg') && lbl.includes('ug'))) {
-      opts = ['', 'UG', 'PG'];
-    }
     // Part of the MoU/Linkage (Sheet 1.4, 1.5, 1.6)
-    else if (k === 'moulinkage' || lbl.includes('mou/linkage') || lbl.includes('mou / linkage') || (lbl.includes('part of the') && (lbl.includes('mou') || lbl.includes('linkage')))) {
+    if (k === 'moulinkage' || lbl.includes('mou/linkage') || lbl.includes('mou / linkage') || (lbl.includes('part of the') && (lbl.includes('mou') || lbl.includes('linkage')))) {
       opts = ['', 'MoU', 'Linkage', 'None'];
     }
     // SDG Goal Dropdown (All 17 UN Sustainable Development Goals)
@@ -1247,15 +1334,15 @@ class FormBuilder {
     }
 
     // 1. Dropdown Column (with dynamic "Other" custom text input option)
-    const options = this.getDropdownOptions(colLabel, colKey);
+    const options = this.getDropdownOptions(colLabel, colKey, sheetKey);
     if (options && Array.isArray(options)) {
       const rawVal = val !== undefined && val !== null ? String(val).trim() : '';
       const upperVal = rawVal.toUpperCase();
       
-      // Check if value matches any predefined option (other than 'OTHER')
-      const matchedOption = options.find(opt => opt && opt.toUpperCase() !== 'OTHER' && opt.toUpperCase() === upperVal);
-      const isOtherSelected = upperVal === 'OTHER' || (rawVal !== '' && !matchedOption);
-      const customText = isOtherSelected && upperVal !== 'OTHER' ? rawVal : (upperVal === 'OTHER' ? '' : '');
+      // Check if value matches any predefined option (other than 'OTHER' / 'OTHERS')
+      const matchedOption = options.find(opt => opt && opt.toUpperCase() !== 'OTHER' && opt.toUpperCase() !== 'OTHERS' && opt.toUpperCase() === upperVal);
+      const isOtherSelected = upperVal === 'OTHER' || upperVal === 'OTHERS' || (rawVal !== '' && !matchedOption);
+      const customText = isOtherSelected && upperVal !== 'OTHER' && upperVal !== 'OTHERS' ? rawVal : '';
 
       return `
         <div class="dropdown-other-container flex flex-col gap-1 w-full" 
@@ -1272,7 +1359,7 @@ class FormBuilder {
               let isSelected = false;
               if (opt === '' && rawVal === '') isSelected = true;
               else if (matchedOption && opt.toUpperCase() === matchedOption.toUpperCase()) isSelected = true;
-              else if (isOtherSelected && opt.toUpperCase() === 'OTHER') isSelected = true;
+              else if (isOtherSelected && (opt.toUpperCase() === 'OTHER' || opt.toUpperCase() === 'OTHERS')) isSelected = true;
               return `
                 <option value="${opt}" ${isSelected ? 'selected' : ''}>
                   ${opt === '' ? '-- Select --' : opt}
@@ -1285,7 +1372,7 @@ class FormBuilder {
             <input 
               type="text" 
               placeholder="Specify other..." 
-              value="${this.escapeHtml(customText || (upperVal === 'OTHER' ? 'Other' : ''))}" 
+              value="${this.escapeHtml(customText || (upperVal === 'OTHER' || upperVal === 'OTHERS' ? 'Other' : ''))}" 
               ${isLocked ? 'disabled' : ''}
               oninput="formBuilder.handleCustomOtherInput(this)"
               onchange="formBuilder.handleCustomOtherInput(this)"
@@ -1303,6 +1390,7 @@ class FormBuilder {
     const [startYearPart, endYearPart] = activeYearStr.split('-').map(s => s.trim());
     const academicMinDate = `${startYearPart || '2026'}-06-01`;
     const academicMaxDate = `${endYearPart || '2027'}-05-31`;
+    const todayStr = new Date().toISOString().split('T')[0];
 
     // 2. Split Date Range (From - To) Calendar Inputs with Active Academic Year Bounds
     if (this.isDateRangeColumn(colLabel, colKey)) {
@@ -1337,9 +1425,25 @@ class FormBuilder {
       `;
     }
 
-    // 3. Single Date Calendar Picker with Active Academic Year Bounds
+    // 3. Single Date Calendar Picker with Active Academic Year Bounds OR Historical Past Dates Only (e.g. 5.5 MoU Establishment Date)
     if (this.isDateColumn(colLabel, colKey)) {
       const dateVal = this.formatDateForInput(val);
+      const isPastDateOnly = /establishment|mou|linkage/i.test(colLabel) || /establishment|mou|linkage/i.test(colKey) || sheetKey === '5.5';
+
+      if (isPastDateOnly) {
+        return `
+          <input 
+            type="date" 
+            value="${dateVal}" 
+            max="${todayStr}"
+            ${isLocked ? 'disabled' : ''}
+            onchange="if (this.value && this.value > '${todayStr}') { if (window.showToast) window.showToast('MoU / Linkage Date of Establishment cannot be in the future. Please select a past date.', 'error', 4500, 'Invalid Past Date'); this.value = ''; } else { ${onchangeCode}; }" 
+            class="w-full text-xs px-2 py-1.5 border border-slate-300 rounded font-mono bg-white hover:border-slate-400 focus:border-blue-500 focus:outline-none transition text-slate-800 ${isLocked ? 'opacity-60 cursor-not-allowed bg-slate-100' : ''}"
+            title="Select past establishment date (up to today)"
+          />
+        `;
+      }
+
       return `
         <input 
           type="date" 
@@ -1351,6 +1455,7 @@ class FormBuilder {
           class="w-full text-xs px-2 py-1.5 border border-slate-300 rounded font-mono bg-white hover:border-slate-400 focus:border-blue-500 focus:outline-none transition text-slate-800 ${isLocked ? 'opacity-60 cursor-not-allowed bg-slate-100' : ''}"
         />
       `;
+    }
     }
 
     // 4. Strict Numeric Input (Numbers Only, NO letters allowed)
@@ -3259,7 +3364,7 @@ class FormBuilder {
     cols.forEach((col, cIdx) => {
       const isSno = col.key === 'sno' || col.key === 's_no' || col.key === 'sl_no';
       const cellVal = rowData ? (rowData[col.key] || '') : '';
-      const opts = this.getDropdownOptions(col.label, col.key);
+      const opts = this.getDropdownOptions(col.label, col.key, this.currentSheet?.id || '');
 
       if (isSno) {
         rowHtml += `
