@@ -1476,7 +1476,6 @@ class FormBuilder {
         />
       `;
     }
-    }
 
     // 4. Strict Numeric Input (Numbers Only, NO letters allowed)
     if (this.isNumericColumn(colLabel, colKey)) {
