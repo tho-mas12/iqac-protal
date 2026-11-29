@@ -7,11 +7,14 @@ import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
 import { ShieldAlert, ArrowLeft, Lock } from 'lucide-react';
 
+const AAA_VERSION = '20261129_v4';
+const getAaaUrl = (hash: string = '') => `/AAA/index.html?v=${AAA_VERSION}${hash}`;
+
 export default function AAAPortalPage() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [iframeSrc, setIframeSrc] = useState('/AAA/index.html');
+  const [iframeSrc, setIframeSrc] = useState(getAaaUrl(''));
 
   useEffect(() => {
     async function loadUser() {
@@ -36,12 +39,12 @@ export default function AAAPortalPage() {
     if (typeof window !== 'undefined') {
       const hash = window.location.hash;
       if (hash) {
-        setIframeSrc(`/AAA/index.html${hash}`);
+        setIframeSrc(getAaaUrl(hash));
       }
 
       const handleHashChange = () => {
         const h = window.location.hash;
-        const newSrc = h ? `/AAA/index.html${h}` : '/AAA/index.html';
+        const newSrc = getAaaUrl(h);
         setIframeSrc(newSrc);
         const iframe = document.getElementById('aaa-iframe') as HTMLIFrameElement;
         if (iframe && iframe.contentWindow) {
