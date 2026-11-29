@@ -289,11 +289,13 @@ class App {
     if (topContainer) {
       if (isAdmin) {
         topContainer.innerHTML = `
-          <div class="flex items-center gap-1.5 bg-[#FFE3B3] px-2.5 py-1 rounded-xl border border-[#fedba0] shadow-2xs">
+          <div class="flex items-center gap-1.5 bg-[#FFE3B3] px-2.5 py-1 rounded-xl border border-[#fedba0] shadow-2xs" onclick="event.stopPropagation()">
             <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#26648E]"></i>
             <span class="text-xs font-black text-[#26648E]">Year:</span>
             <select 
               id="topbar-active-year-select"
+              onclick="event.stopPropagation()"
+              onmousedown="event.stopPropagation()"
               onchange="app.onGlobalYearChange(this.value)"
               class="text-xs font-black text-[#26648E] bg-transparent outline-none cursor-pointer"
               title="Switch Active Academic Year"
@@ -304,7 +306,7 @@ class App {
             </select>
             <button 
               type="button" 
-              onclick="app.deleteActiveYear()" 
+              onclick="event.stopPropagation(); app.deleteActiveYear();" 
               class="p-0.5 text-slate-400 hover:text-rose-600 rounded transition cursor-pointer"
               title="Delete Active Academic Year and erase all its data"
             >
@@ -314,7 +316,7 @@ class App {
         `;
       } else {
         topContainer.innerHTML = `
-          <div class="flex items-center gap-1.5 bg-[#FFE3B3] px-2.5 py-1 rounded-xl border border-[#fedba0] shadow-2xs select-none">
+          <div class="flex items-center gap-1.5 bg-[#FFE3B3] px-2.5 py-1 rounded-xl border border-[#fedba0] shadow-2xs select-none" onclick="event.stopPropagation()">
             <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#26648E]"></i>
             <span class="text-xs font-black text-[#26648E]">Active Year: ${activeYear}</span>
           </div>
@@ -344,11 +346,13 @@ class App {
     if (topDeptContainer) {
       if (isAdmin && depts.length > 0) {
         topDeptContainer.innerHTML = `
-          <div class="flex items-center gap-1.5 bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-200/90 shadow-2xs">
+          <div class="flex items-center gap-1.5 bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-200/90 shadow-2xs" onclick="event.stopPropagation()">
             <i data-lucide="building-2" class="w-3.5 h-3.5 text-[#26648E] shrink-0"></i>
             <span class="text-xs font-black text-[#26648E] hidden sm:inline">Dept:</span>
             <select 
               id="topbar-active-dept-select"
+              onclick="event.stopPropagation()"
+              onmousedown="event.stopPropagation()"
               onchange="app.onGlobalDeptChange(this.value)"
               class="text-xs font-bold text-[#26648E] bg-transparent outline-none cursor-pointer max-w-[200px] truncate"
               title="Switch Active Department across all college departments"
@@ -359,7 +363,7 @@ class App {
         `;
       } else {
         topDeptContainer.innerHTML = `
-          <div class="flex items-center gap-1.5 bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-200/90 shadow-2xs select-none">
+          <div class="flex items-center gap-1.5 bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-200/90 shadow-2xs select-none" onclick="event.stopPropagation()">
             <i data-lucide="building-2" class="w-3.5 h-3.5 text-[#26648E] shrink-0"></i>
             <span class="text-xs font-bold text-[#26648E] max-w-[220px] truncate" title="${activeDept}">${activeDept}</span>
           </div>

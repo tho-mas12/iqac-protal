@@ -81,15 +81,19 @@ export async function GET() {
       }
     } else {
       // Synchronize HOD / MQC status for database users
-      const { checkUserIsMqc, checkUserIsHod } = require('@/lib/academic-roles');
+      const { checkUserIsMqc, checkUserIsHod, getAcademicRoles } = require('@/lib/academic-roles');
       const isMqc = checkUserIsMqc(user.username, user.department?.code);
       const isHod = checkUserIsHod(user.username, user.department?.code);
+      const academicRoles = getAcademicRoles();
+      const uname = (user.username || '').toLowerCase();
+      const custom = academicRoles?.userDesignations?.[uname] || academicRoles?.userDesignations?.[user.username] || {};
+
       const userRoleResolved =
         user.role === 'ADMIN'
           ? 'ADMIN'
-          : user.role === 'DIRECTOR'
+          : user.role === 'DIRECTOR' || custom.invitationRole === 'DIRECTOR'
           ? 'DIRECTOR'
-          : user.role === 'ADMINISTRATOR' || (user.role === 'STAFF' && user.username === 'staff')
+          : user.role === 'ADMINISTRATOR' || (user.role === 'STAFF' && (uname === 'staff' || uname === 'admin')) || custom.invitationRole === 'ADMINISTRATOR'
           ? 'ADMINISTRATOR'
           : 'STAFF';
 

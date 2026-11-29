@@ -20,7 +20,16 @@ export async function GET(req: NextRequest) {
     const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit')!) : undefined;
 
     const where: any = {};
-    const isCentralAuthority = session.role === 'DIRECTOR' || session.role === 'ADMINISTRATOR' || session.role === 'ADMIN';
+    const userRole = (session as any).invitationRole || session.role;
+    const isCentralAuthority =
+      userRole === 'DIRECTOR' ||
+      userRole === 'ADMINISTRATOR' ||
+      userRole === 'ADMIN' ||
+      session.role === 'DIRECTOR' ||
+      session.role === 'ADMINISTRATOR' ||
+      session.role === 'ADMIN' ||
+      session.username?.toLowerCase() === 'staff' ||
+      session.username?.toLowerCase() === 'admin';
 
     // Department role filtering: Central authorities see all; departments only see their own
     if (departmentId && departmentId !== 'ALL') {

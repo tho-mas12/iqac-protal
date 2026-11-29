@@ -256,6 +256,12 @@ export async function POST(req: NextRequest) {
       const uname = (username || code || '').toLowerCase();
       if (!uname) return NextResponse.json({ error: 'User identifier required' }, { status: 400 });
 
+      academicRoles.userDesignations[uname] = {
+        ...(academicRoles.userDesignations[uname] || {}),
+        invitationRole,
+      };
+      saveAcademicRoles(academicRoles);
+
       const updatedFac = facultyList.map((f) => {
         if (f.username.toLowerCase() === uname || f.code.toLowerCase() === uname) {
           return { ...f, invitationRole };
@@ -267,7 +273,12 @@ export async function POST(req: NextRequest) {
       // If user exists in Prisma DB, update role there too
       try {
         await prisma.user.updateMany({
-          where: { username: uname },
+          where: {
+            OR: [
+              { username: uname },
+              { username: uname.toUpperCase() },
+            ],
+          },
           data: { role: invitationRole },
         });
       } catch {}

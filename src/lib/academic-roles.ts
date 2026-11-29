@@ -7,7 +7,7 @@ const MQC_FILE_PATH = path.join(process.cwd(), 'data', 'mqc_members.json');
 export interface AcademicRolesData {
   mqcDepartments: string[]; // Department codes or User IDs that are MQC members
   hodUsers: string[];        // Usernames or Department codes designated as HOD
-  userDesignations: Record<string, { designation?: string; isMqc?: boolean; isHod?: boolean; coursePlanEnabled?: boolean }>;
+  userDesignations: Record<string, { designation?: string; isMqc?: boolean; isHod?: boolean; coursePlanEnabled?: boolean; invitationRole?: string }>;
   updatedAt: string;
 }
 

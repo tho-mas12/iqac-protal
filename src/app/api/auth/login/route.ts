@@ -286,12 +286,16 @@ export async function POST(req: NextRequest) {
 
     const sessionId = registerSession(user.id, cleanUpper);
 
+    const academicRoles = require('@/lib/academic-roles').getAcademicRoles();
+    const uname = user.username.toLowerCase();
+    const custom = academicRoles.userDesignations[uname] || academicRoles.userDesignations[user.username] || {};
+
     const userRoleResolved =
       user.role === 'ADMIN'
         ? 'ADMIN'
-        : user.role === 'DIRECTOR'
+        : user.role === 'DIRECTOR' || custom.invitationRole === 'DIRECTOR'
         ? 'DIRECTOR'
-        : user.role === 'ADMINISTRATOR' || (user.role === 'STAFF' && user.username?.toLowerCase() === 'staff')
+        : user.role === 'ADMINISTRATOR' || (user.role === 'STAFF' && user.username?.toLowerCase() === 'staff') || custom.invitationRole === 'ADMINISTRATOR'
         ? 'ADMINISTRATOR'
         : 'STAFF';
 
@@ -322,9 +326,6 @@ export async function POST(req: NextRequest) {
     else redirectUrl = '/hub';
 
     // Synchronize HOD / MQC status for database users
-    const academicRoles = require('@/lib/academic-roles').getAcademicRoles();
-    const uname = user.username.toLowerCase();
-    const custom = academicRoles.userDesignations[uname] || academicRoles.userDesignations[user.username] || {};
     const isMqc = custom.isMqc !== undefined ? custom.isMqc : (user.role === 'ADMIN');
     const isHod = custom.isHod !== undefined ? custom.isHod : false;
     const isCoursePlanEnabled = custom.coursePlanEnabled !== undefined ? custom.coursePlanEnabled : true;

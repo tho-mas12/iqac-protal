@@ -7,7 +7,7 @@ import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
 import { ShieldAlert, ArrowLeft, Lock } from 'lucide-react';
 
-const AAA_VERSION = '20261129_v5';
+const AAA_VERSION = '20261129_v6';
 const getAaaUrl = (hash: string = '') => `/AAA/index.html?v=${AAA_VERSION}${hash}`;
 
 export default function AAAPortalPage() {
