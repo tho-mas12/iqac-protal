@@ -349,8 +349,8 @@ class FormBuilder {
       return null;
     }
     // Metric 1.9: Cycle (incase the platform is SWAYAM / NPTEL) -> Remove dropdown in 1.9, ONLY input box
-    if ((sk === '1.9' || sk === 'sheet_1_9') && lbl.includes('cycle')) {
-      return null;
+    if ((sk === '1.9' || sk === 'sheet_1_9' || lbl.includes('incase the platform is swayam')) && !lbl.includes('platform offering mooc') && (sk === '1.9' || k.includes('1_9') || lbl.includes('cycle (incase'))) {
+      if (sk === '1.9' || sk === 'sheet_1_9') return null;
     }
     // Metric 1.9: Duration (Weeks for SWAYAM/NPTEL, Hrs for others) -> Remove dropdown, ONLY input box
     if (lbl.includes('duration (weeks for swayam') || lbl.includes('weeks for swayam/nptel') || (lbl.includes('duration') && lbl.includes('hrs for others'))) {
@@ -362,6 +362,18 @@ class FormBuilder {
     }
     // Metric 9.7: Name of the PI (CI, if applicable) -> Remove dropdown, ONLY input box
     if (lbl.includes('name of the pi') || (lbl.includes('pi') && lbl.includes('ci, if applicable')) || k === 'nameofpi' || k === 'name_of_pi') {
+      return null;
+    }
+    // Metric 5.5: Date of Establishment of MoU/Linkage is a Date Calendar, NEVER a dropdown!
+    if (lbl.includes('establishment') || (lbl.includes('date') && (lbl.includes('mou') || lbl.includes('linkage')))) {
+      return null;
+    }
+    // Metric 5.5: Name/Address of Organisation with MoU/Linkage is text input, NEVER a dropdown!
+    if ((lbl.includes('name') || lbl.includes('address') || lbl.includes('organisation') || lbl.includes('organization')) && (lbl.includes('mou') || lbl.includes('linkage'))) {
+      return null;
+    }
+    // Metric 5.5: Number of Students/Faculty related to MoU/Linkage is numeric input, NEVER a dropdown!
+    if ((lbl.includes('number of') || lbl.includes('no. of')) && (lbl.includes('mou') || lbl.includes('linkage'))) {
       return null;
     }
 
@@ -430,6 +442,11 @@ class FormBuilder {
       return ['', 'National', 'International'];
     }
 
+    // Focus: SKILL, KNOWLEDGE, BOTH (strip "Mention ")
+    if (lbl.includes('skill, knowledge, both') || (lbl.includes('skill') && lbl.includes('knowledge') && lbl.includes('both'))) {
+      return ['', 'SKILL', 'KNOWLEDGE', 'BOTH'];
+    }
+
     // ================= 3. DYNAMIC BRACKET DETECTION FOR GENERIC OPTIONS =================
     const bracketMatch = rawLabel.match(/\(([^)]+)\)/);
     if (bracketMatch) {
@@ -439,7 +456,7 @@ class FormBuilder {
 
       if (!isDateOrNumberNote && (inner.includes('/') || inner.includes(','))) {
         const hasEtc = /\betc\.?\b/i.test(innerLower);
-        const parts = inner.split(/[\/,]/).map(s => s.trim()).filter(Boolean);
+        const parts = inner.split(/[\/,]/).map(s => s.trim().replace(/^\s*mention\s+/i, '')).filter(Boolean);
         const cleanParts = parts.filter(s => !/^\s*etc\.?\s*$/i.test(s) && !/^\s*other(s)?\s*$/i.test(s));
 
         if (cleanParts.length >= 2) {
@@ -455,8 +472,11 @@ class FormBuilder {
     // ================= 4. PREDEFINED CATEGORIES =================
     let opts = null;
 
-    // Part of the MoU/Linkage (Sheet 1.4, 1.5, 1.6)
-    if (k === 'moulinkage' || lbl.includes('mou/linkage') || lbl.includes('mou / linkage') || (lbl.includes('part of the') && (lbl.includes('mou') || lbl.includes('linkage')))) {
+    // Part of the MoU/Linkage (Sheet 1.4, 1.5, 1.6): Strictly ONLY for columns asking whether it is MoU or Linkage
+    const isPartOfMouCol = (k === 'moulinkage' || k === 'part_of_mou_linkage' || (lbl.includes('part of') && (lbl.includes('mou') || lbl.includes('linkage'))) || lbl === 'mou / linkage' || lbl === 'mou/linkage') &&
+      !lbl.includes('date') && !lbl.includes('establishment') && !lbl.includes('name') && !lbl.includes('address') && !lbl.includes('number') && !lbl.includes('no.') && !lbl.includes('title');
+
+    if (isPartOfMouCol) {
       opts = ['', 'MoU', 'Linkage', 'None'];
     }
     // SDG Goal Dropdown (All 17 UN Sustainable Development Goals)
