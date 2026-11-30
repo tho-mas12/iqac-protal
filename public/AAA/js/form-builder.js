@@ -725,6 +725,57 @@ class FormBuilder {
     this.render(window.dataStore?.data);
   }
 
+  moveTableRowUp(sheetKey, rowIdx) {
+    if (this.isSubmissionLocked()) {
+      window.showToast('The submission deadline has expired. Records cannot be reordered.', 'warning', 4000, 'Deadline Locked');
+      return;
+    }
+    if (rowIdx <= 0) return;
+    const card = this.getActiveCard();
+    if (!card) return;
+    const cardData = this.getCardData(card.id);
+    const arr = cardData[sheetKey];
+    if (!Array.isArray(arr) || rowIdx >= arr.length) return;
+    [arr[rowIdx - 1], arr[rowIdx]] = [arr[rowIdx], arr[rowIdx - 1]];
+    arr.forEach((r, idx) => {
+      if (r.sno !== undefined) r.sno = String(idx + 1);
+      if (r.s_no !== undefined) r.s_no = String(idx + 1);
+      if (r.sl_no !== undefined) r.sl_no = String(idx + 1);
+    });
+    this.triggerAutoSave();
+    this.render(window.dataStore?.data);
+  }
+
+  moveMultiTableRowUp(sheetKey, sectionId, rowIdx) {
+    if (this.isSubmissionLocked() || rowIdx <= 0) return;
+    const card = this.getActiveCard();
+    if (!card) return;
+    const cardData = this.getCardData(card.id);
+    const arr = cardData[sheetKey]?.[sectionId];
+    if (!Array.isArray(arr) || rowIdx >= arr.length) return;
+    [arr[rowIdx - 1], arr[rowIdx]] = [arr[rowIdx], arr[rowIdx - 1]];
+    arr.forEach((r, idx) => {
+      if (r.sno !== undefined) r.sno = String(idx + 1);
+    });
+    this.triggerAutoSave();
+    this.render(window.dataStore?.data);
+  }
+
+  moveBatchTableRowUp(sheetKey, batchId, rowIdx) {
+    if (this.isSubmissionLocked() || rowIdx <= 0) return;
+    const card = this.getActiveCard();
+    if (!card) return;
+    const cardData = this.getCardData(card.id);
+    const arr = cardData[sheetKey]?.[batchId];
+    if (!Array.isArray(arr) || rowIdx >= arr.length) return;
+    [arr[rowIdx - 1], arr[rowIdx]] = [arr[rowIdx], arr[rowIdx - 1]];
+    arr.forEach((r, idx) => {
+      if (r.sno !== undefined) r.sno = String(idx + 1);
+    });
+    this.triggerAutoSave();
+    this.render(window.dataStore?.data);
+  }
+
   async deleteTableRow(sheetKey, rowIdx) {
     if (this.isSubmissionLocked()) {
       window.showToast('The submission deadline has expired. Records cannot be deleted.', 'warning', 4000, 'Deadline Locked');
@@ -1930,10 +1981,15 @@ class FormBuilder {
                       <span>${row.submitted_by || row.submittedBy || window.authManager?.currentUser?.username || JSON.parse(localStorage.getItem('IQAC_SSO_USER') || '{}')?.username || '—'}</span>
                     </span>
                   </td>
-                  <td class="p-1.5 text-center">
-                    <button type="button" onclick="formBuilder.deleteTableRow('${sheet.key}', ${rIdx})" title="Delete Row" class="p-1.5 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition">
-                      <i data-lucide="trash-2" class="w-4 h-4"></i>
-                    </button>
+                  <td class="p-1.5 text-center whitespace-nowrap">
+                    <div class="inline-flex items-center justify-center gap-1">
+                      <button type="button" ${rIdx === 0 ? 'disabled' : ''} onclick="formBuilder.moveTableRowUp('${sheet.key}', ${rIdx})" title="Move Row Up" class="p-1.5 rounded transition ${rIdx === 0 ? 'text-slate-200 cursor-not-allowed' : 'text-slate-500 hover:text-[#26648E] hover:bg-blue-50 cursor-pointer'}">
+                        <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                      </button>
+                      <button type="button" onclick="formBuilder.deleteTableRow('${sheet.key}', ${rIdx})" title="Delete Row" class="p-1.5 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition cursor-pointer">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               `).join('')}
@@ -2050,10 +2106,15 @@ class FormBuilder {
                             <span>${row.submitted_by || row.submittedBy || window.authManager?.currentUser?.username || JSON.parse(localStorage.getItem('IQAC_SSO_USER') || '{}')?.username || '—'}</span>
                           </span>
                         </td>
-                        <td class="p-1.5 text-center">
-                          <button type="button" onclick="formBuilder.deleteMultiTableRow('${sheet.key}', '${sec.id}', ${rIdx})" title="Delete Row" class="p-1.5 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                          </button>
+                        <td class="p-1.5 text-center whitespace-nowrap">
+                          <div class="inline-flex items-center justify-center gap-1">
+                            <button type="button" ${rIdx === 0 ? 'disabled' : ''} onclick="formBuilder.moveMultiTableRowUp('${sheet.key}', '${sec.id}', ${rIdx})" title="Move Row Up" class="p-1.5 rounded transition ${rIdx === 0 ? 'text-slate-200 cursor-not-allowed' : 'text-slate-500 hover:text-[#26648E] hover:bg-blue-50 cursor-pointer'}">
+                              <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="formBuilder.deleteMultiTableRow('${sheet.key}', '${sec.id}', ${rIdx})" title="Delete Row" class="p-1.5 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition cursor-pointer">
+                              <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     `).join('')}
@@ -2174,10 +2235,15 @@ class FormBuilder {
                             <span>${row.submitted_by || row.submittedBy || window.authManager?.currentUser?.username || JSON.parse(localStorage.getItem('IQAC_SSO_USER') || '{}')?.username || '—'}</span>
                           </span>
                         </td>
-                        <td class="p-1.5 text-center">
-                          <button type="button" onclick="formBuilder.deleteBatchTableRow('${sheet.key}', '${bat.id}', ${rIdx})" title="Delete Row" class="p-1.5 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                          </button>
+                        <td class="p-1.5 text-center whitespace-nowrap">
+                          <div class="inline-flex items-center justify-center gap-1">
+                            <button type="button" ${rIdx === 0 ? 'disabled' : ''} onclick="formBuilder.moveBatchTableRowUp('${sheet.key}', '${bat.id}', ${rIdx})" title="Move Row Up" class="p-1.5 rounded transition ${rIdx === 0 ? 'text-slate-200 cursor-not-allowed' : 'text-slate-500 hover:text-[#26648E] hover:bg-blue-50 cursor-pointer'}">
+                              <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="formBuilder.deleteBatchTableRow('${sheet.key}', '${bat.id}', ${rIdx})" title="Delete Row" class="p-1.5 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition cursor-pointer">
+                              <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     `).join('')}
