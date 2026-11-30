@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser, hashPassword } from '@/lib/auth';
 import { createDepartmentFolder } from '@/lib/drive';
 import { autoSyncDatabaseColumns } from '@/lib/db-sync';
+import { syncMissingFacultyDepartments } from '@/lib/dept-resolver';
 
 export async function GET(req: NextRequest) {
   try {
@@ -12,6 +13,7 @@ export async function GET(req: NextRequest) {
     }
 
     await autoSyncDatabaseColumns();
+    await syncMissingFacultyDepartments();
 
     const departments = await prisma.department.findMany({
       select: {

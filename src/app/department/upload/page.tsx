@@ -111,24 +111,32 @@ export default function UploadInvitationPage() {
         const depts = d.departments || [];
         setDepartments(depts);
 
-        // Pre-select user's department if available
-        if (currentUser?.departmentId) {
-          setSelectedDeptId(currentUser.departmentId);
-          const matched = depts.find((x: any) => x.id === currentUser.departmentId);
-          if (matched) setShift(matched.shift || 'Shift I');
-        } else if (currentUser?.department?.name) {
-          const matched = depts.find(
-            (x: any) =>
-              x.name.toLowerCase() === currentUser.department.name.toLowerCase() ||
-              x.code.toLowerCase() === (currentUser.department.code || '').toLowerCase()
-          );
-          if (matched) {
-            setSelectedDeptId(matched.id);
-            setShift(matched.shift || 'Shift I');
-          } else if (depts.length > 0) {
-            setSelectedDeptId(depts[0].id);
-            setShift(depts[0].shift || 'Shift I');
-          }
+        // Pre-select user's department automatically (exact, normalized, or code match)
+        const norm = (s: string) =>
+          (s || '')
+            .toLowerCase()
+            .replace(/pg\s*&\s*research\s*/gi, '')
+            .replace(/department\s+of\s+/gi, '')
+            .replace(/dept\.?\s+of\s+/gi, '')
+            .replace(/[^a-z0-9]/g, '')
+            .trim();
+
+        const userDeptId = currentUser?.departmentId || currentUser?.department?.id;
+        const userDeptName = currentUser?.department?.name || '';
+        const userDeptCode = currentUser?.department?.code || '';
+
+        let matched = userDeptId ? depts.find((x: any) => x.id === userDeptId) : undefined;
+        if (!matched && userDeptName) {
+          const targetNorm = norm(userDeptName);
+          matched =
+            depts.find((x: any) => x.name.toLowerCase().trim() === userDeptName.toLowerCase().trim()) ||
+            depts.find((x: any) => targetNorm && norm(x.name) === targetNorm) ||
+            depts.find((x: any) => userDeptCode && x.code.toLowerCase() === userDeptCode.toLowerCase());
+        }
+
+        if (matched) {
+          setSelectedDeptId(matched.id);
+          setShift(matched.shift || 'Shift I');
         } else if (depts.length > 0) {
           setSelectedDeptId(depts[0].id);
           setShift(depts[0].shift || 'Shift I');
@@ -593,7 +601,12 @@ export default function UploadInvitationPage() {
                   <select
                     value={selectedDeptId}
                     onChange={(e) => handleDeptSelect(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-purple-600/30 focus:border-purple-600 transition-all bg-white"
+                    disabled={!['ADMIN', 'ADMINISTRATOR', 'DIRECTOR'].includes((user?.invitationRole || user?.role || '').toUpperCase())}
+                    className={`w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-purple-600/30 focus:border-purple-600 transition-all ${
+                      !['ADMIN', 'ADMINISTRATOR', 'DIRECTOR'].includes((user?.invitationRole || user?.role || '').toUpperCase())
+                        ? 'bg-slate-100 text-slate-700 cursor-not-allowed'
+                        : 'bg-white'
+                    }`}
                     required
                   >
                     <option value="">-- Select Department --</option>

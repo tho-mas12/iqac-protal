@@ -3,6 +3,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { autoSyncDatabaseColumns } from '@/lib/db-sync';
 import { validateSession } from '@/lib/session-lock';
+import { ensureAndResolveDepartment } from '@/lib/dept-resolver';
 
 export async function GET() {
   try {
@@ -52,17 +53,18 @@ export async function GET() {
               (x.username && session.username && x.username.toLowerCase() === session.username.toLowerCase())
           );
           if (f) {
+            const resolvedDept = await ensureAndResolveDepartment(f.departmentName, f.code);
             user = {
               id: f.id,
               username: f.username,
               name: f.name,
               role: f.invitationRole || 'STAFF',
               invitationRole: f.invitationRole || 'STAFF',
-              departmentId: null,
+              departmentId: resolvedDept?.id || null,
               isHod: Boolean(f.isHod),
               isMqc: Boolean(f.isMqc),
               isPasswordChanged: true,
-              department: { name: f.departmentName, code: f.code },
+              department: resolvedDept || { name: f.departmentName, code: f.code },
             };
           }
         }

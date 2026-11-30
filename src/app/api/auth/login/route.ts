@@ -177,17 +177,9 @@ export async function POST(req: NextRequest) {
 
               const sessionId = registerSession(f.id, cleanUpper);
 
-              // Resolve matching Department record from Prisma for departmentId & shift
-              let resolvedDept: { id: string; name: string; shift: string } | null = null;
-              try {
-                const allDepts = await prisma.department.findMany({ select: { id: true, name: true, shift: true, code: true } });
-                const targetLower = (f.departmentName || '').toLowerCase().trim();
-                const codeLower = (f.code || '').toLowerCase().trim();
-                resolvedDept = allDepts.find(d => d.name.toLowerCase().trim() === targetLower)
-                  || allDepts.find(d => targetLower && (d.name.toLowerCase().includes(targetLower) || targetLower.includes(d.name.toLowerCase())))
-                  || allDepts.find(d => codeLower && d.code?.toLowerCase() === codeLower)
-                  || null;
-              } catch {}
+              // Resolve matching Department record from Prisma (auto-creating if missing)
+              const { ensureAndResolveDepartment } = await import('@/lib/dept-resolver');
+              const resolvedDept = await ensureAndResolveDepartment(f.departmentName, f.code);
 
               const token = signToken({
                 userId: f.id,

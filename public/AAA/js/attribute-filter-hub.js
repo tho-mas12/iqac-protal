@@ -357,38 +357,6 @@ class AttributeFilterHub {
               >
                 All Records
               </button>
-              
-              <button 
-                type="button" 
-                onclick="attributeFilterHub.setQuickFilter('non_empty')" 
-                class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${this.quickFilter === 'non_empty' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}"
-              >
-                Filled Records Only
-              </button>
-
-              <button 
-                type="button" 
-                onclick="attributeFilterHub.setQuickFilter('sdg')" 
-                class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${this.quickFilter === 'sdg' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}"
-              >
-                🎯 SDG Goal Linked
-              </button>
-
-              <button 
-                type="button" 
-                onclick="attributeFilterHub.setQuickFilter('mou')" 
-                class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${this.quickFilter === 'mou' ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}"
-              >
-                🤝 MoU Linkages
-              </button>
-
-              <button 
-                type="button" 
-                onclick="attributeFilterHub.setQuickFilter('iks')" 
-                class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${this.quickFilter === 'iks' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}"
-              >
-                🏛️ IKS Based
-              </button>
             </div>
 
           </div>
