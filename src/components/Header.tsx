@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LogOut, Clock, ArrowLeft, LayoutDashboard } from 'lucide-react';
+import { LogOut, Clock, ArrowLeft, LayoutDashboard, ChevronRight } from 'lucide-react';
 
 interface HeaderProps {
   title: string;
@@ -118,8 +118,25 @@ export default function Header({ title, userName, userRole, departmentName, shif
 
   return (
     <header className="h-16 sm:h-20 bg-white/95 backdrop-blur-md border-b border-[#4F8FC0]/25 px-4 sm:px-6 md:px-8 flex items-center justify-between sticky top-0 z-30 shadow-2xs gap-3 sm:gap-4">
-      {/* Left side: Title + Role Badge */}
+      {/* Left side: Show Sidebar (when hidden) + Title + Role Badge */}
       <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden pr-2">
+        <button
+          onClick={() => {
+            if (typeof window !== 'undefined') {
+              if (window.innerWidth < 768) {
+                handleOpenMobileSidebar();
+              } else {
+                window.dispatchEvent(new CustomEvent('toggle-iqac-sidebar'));
+              }
+            }
+          }}
+          className={`${isSidebarHidden ? 'flex' : 'flex md:hidden'} w-9 h-9 rounded-xl bg-white hover:bg-[#26648E] text-[#26648E] hover:text-white border border-[#4F8FC0]/30 items-center justify-center transition-all duration-200 shrink-0 cursor-pointer shadow-xs active:scale-95 group z-40`}
+          title="Show navigation sidebar"
+          aria-label="Show navigation sidebar"
+        >
+          <ChevronRight className="w-4 h-4 stroke-[2.5] group-hover:scale-110 transition-transform" />
+        </button>
+
         <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
           <h1 className="text-xs sm:text-sm md:text-base font-black text-[#26648E] font-crest tracking-tight truncate shrink min-w-0">
             {title}
