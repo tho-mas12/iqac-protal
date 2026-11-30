@@ -1583,6 +1583,46 @@ class AdminDashboard {
           </form>
         </div>
 
+        <!-- Show / Hide Metrics for Staff Login (Admin Control) -->
+        <div class="bg-white rounded-2xl border-2 border-blue-200 p-6 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-blue-100 text-[#26648E] flex items-center justify-center font-bold">
+                <i data-lucide="eye" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-black text-slate-900">Show / Hide Metrics for Staff Login</h3>
+                <p class="text-[11px] text-slate-500 font-medium">Disable or hide specific metrics from Department / Staff logins. Hidden metrics remain visible only to Admin.</p>
+              </div>
+            </div>
+            <select id="vis-card-select" onchange="adminDashboard.onVisibilityCardChange(this.value)" class="text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white font-bold text-slate-800">
+              ${cards.map(c => `<option value="${c.id}" ${(this.selectedVisibilityCardId || firstCard.id) === c.id ? 'selected' : ''}>${c.cardCode} - ${c.cardTitle}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${(() => {
+              const visCard = cards.find(c => c.id === (this.selectedVisibilityCardId || firstCard.id)) || firstCard;
+              return (visCard.sheets || []).map(s => {
+                const isHidden = window.dataStore?.isMetricHidden?.(s.key);
+                const mName = (s.sheetName || s.key || '').replace(/^Sheet\s*/i, 'Metric ');
+                return `
+                  <div class="p-3 rounded-xl border ${isHidden ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50 border-slate-200'} flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-black text-slate-800 truncate">${mName}</div>
+                      <div class="text-[11px] text-slate-500 truncate" title="${s.title || ''}">${s.title || ''}</div>
+                    </div>
+                    <button type="button" onclick="adminDashboard.toggleStaffMetricVisibility('${s.key}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold shrink-0 transition cursor-pointer flex items-center gap-1 ${isHidden ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+                      <i data-lucide="${isHidden ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+                      <span>${isHidden ? 'Hidden' : 'Visible'}</span>
+                    </button>
+                  </div>
+                `;
+              }).join('');
+            })()}
+          </div>
+        </div>
+
         <!-- Attribute Cards Grid -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           ${cards.map((card) => {
@@ -1623,6 +1663,26 @@ class AdminDashboard {
         </div>
       </div>
     `;
+  }
+
+  onVisibilityCardChange(cardId) {
+    this.selectedVisibilityCardId = cardId;
+    this.render();
+  }
+
+  async toggleStaffMetricVisibility(sheetKey) {
+    if (!window.dataStore) return;
+    const currentlyHidden = window.dataStore.isMetricHidden(sheetKey);
+    await window.dataStore.setMetricVisibility(sheetKey, !currentlyHidden);
+    window.showToast(
+      !currentlyHidden
+        ? `Metric ${sheetKey} is now HIDDEN from Staff login.`
+        : `Metric ${sheetKey} is now VISIBLE to Staff login.`,
+      !currentlyHidden ? 'warning' : 'success',
+      3500,
+      'Staff Visibility Updated'
+    );
+    this.render();
   }
 
   onAddQuestionCardChange(cardId) {

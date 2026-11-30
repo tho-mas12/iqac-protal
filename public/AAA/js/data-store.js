@@ -12,6 +12,64 @@ class DataStore {
     this.activeDepartment = null;
     this.data = null;
     this.listeners = [];
+    this.hiddenMetrics = this.getCachedHiddenMetrics();
+  }
+
+  getCachedHiddenMetrics() {
+    try {
+      const raw = localStorage.getItem('IQAC_AAA_HIDDEN_METRICS');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.map(String);
+      }
+    } catch {}
+    return [];
+  }
+
+  async loadHiddenMetrics() {
+    try {
+      const resp = await fetch('/api/aaa/metric-visibility');
+      if (resp.ok) {
+        const res = await resp.json();
+        if (res.success && Array.isArray(res.hiddenMetrics)) {
+          this.hiddenMetrics = res.hiddenMetrics.map(String);
+          localStorage.setItem('IQAC_AAA_HIDDEN_METRICS', JSON.stringify(this.hiddenMetrics));
+          this.notify();
+          return this.hiddenMetrics;
+        }
+      }
+    } catch (e) {}
+    return this.hiddenMetrics;
+  }
+
+  isMetricHidden(sheetKey) {
+    return Array.isArray(this.hiddenMetrics) && this.hiddenMetrics.includes(String(sheetKey));
+  }
+
+  async setMetricVisibility(sheetKey, hidden) {
+    const key = String(sheetKey);
+    if (hidden) {
+      if (!this.hiddenMetrics.includes(key)) this.hiddenMetrics.push(key);
+    } else {
+      this.hiddenMetrics = this.hiddenMetrics.filter(k => k !== key);
+    }
+    localStorage.setItem('IQAC_AAA_HIDDEN_METRICS', JSON.stringify(this.hiddenMetrics));
+    try {
+      const resp = await fetch('/api/aaa/metric-visibility', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sheetKey: key, hidden: Boolean(hidden) })
+      });
+      if (resp.ok) {
+        const res = await resp.json();
+        if (res.success && Array.isArray(res.hiddenMetrics)) {
+          this.hiddenMetrics = res.hiddenMetrics.map(String);
+          localStorage.setItem('IQAC_AAA_HIDDEN_METRICS', JSON.stringify(this.hiddenMetrics));
+        }
+      }
+    } catch (e) {}
+    this.notify();
+    return this.hiddenMetrics;
   }
 
   // Subscribe to changes
@@ -27,6 +85,7 @@ class DataStore {
 
   // Initialize store: check if data exists in localStorage, else load sample
   async init() {
+    this.loadHiddenMetrics().catch(() => {});
     // Guaranteed automatic one-time wipe of legacy dummy data across all departments & years
     const PURGE_FLAG = 'IQAC_AAA_CLEAN_DEPLOY_PURGE_V16_ZERO_STATE';
     if (localStorage.getItem(PURGE_FLAG) !== 'completed') {

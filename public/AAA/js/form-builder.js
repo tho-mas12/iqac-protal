@@ -44,12 +44,35 @@ class FormBuilder {
     return window.ALL_ATTRIBUTES_CARDS_SCHEMA || [];
   }
 
+  // Return sheets visible for current user (Admin sees all; Staff sees only non-hidden metrics)
+  getVisibleSheets(card) {
+    if (!card || !Array.isArray(card.sheets)) return [];
+    if (this.isAdmin()) return card.sheets;
+    return card.sheets.filter(s => !window.dataStore?.isMetricHidden?.(s.key));
+  }
+
+  async toggleMetricVisibility(sheetKey) {
+    if (!this.isAdmin() || !window.dataStore) return;
+    const currentlyHidden = window.dataStore.isMetricHidden(sheetKey);
+    await window.dataStore.setMetricVisibility(sheetKey, !currentlyHidden);
+    window.showToast(
+      !currentlyHidden
+        ? `Metric ${sheetKey} is now HIDDEN from Staff login.`
+        : `Metric ${sheetKey} is now VISIBLE to Staff login.`,
+      !currentlyHidden ? 'warning' : 'success',
+      3500,
+      'Metric Visibility Updated'
+    );
+    this.render(window.dataStore.data);
+  }
+
   // Open specific card
   openCard(cardId) {
     this.activeCardId = cardId;
     const card = this.getActiveCard();
-    if (card && card.sheets && card.sheets.length > 0) {
-      this.activeSheetKey = card.sheets[0].key;
+    const visibleSheets = this.getVisibleSheets(card);
+    if (visibleSheets.length > 0) {
+      this.activeSheetKey = visibleSheets[0].key;
     } else {
       this.activeSheetKey = null;
     }
@@ -77,8 +100,9 @@ class FormBuilder {
   // Get active sheet definition
   getActiveSheet() {
     const card = this.getActiveCard();
-    if (!card || !card.sheets) return null;
-    return card.sheets.find(s => s.key === this.activeSheetKey) || card.sheets[0] || null;
+    const sheets = this.getVisibleSheets(card);
+    if (sheets.length === 0) return null;
+    return sheets.find(s => s.key === this.activeSheetKey) || sheets[0] || null;
   }
 
   // Switch sheet within active card
@@ -278,10 +302,11 @@ class FormBuilder {
   getCompletionStats(card) {
     try {
       const cardData = this.getCardData(card.id) || {};
-      const totalSheets = card.sheets?.length || 0;
+      const visibleSheets = this.getVisibleSheets(card);
+      const totalSheets = visibleSheets.length;
       let finishedCount = 0;
 
-      (card.sheets || []).forEach(sheet => {
+      visibleSheets.forEach(sheet => {
         const sData = cardData[sheet.key];
         let isFinished = false;
 
@@ -331,7 +356,7 @@ class FormBuilder {
   getAttributeCardStatus(card) {
     if (!card) return 'red';
     const cardData = this.getCardData(card.id) || {};
-    const sheets = card.sheets || [];
+    const sheets = this.getVisibleSheets(card);
     if (sheets.length === 0) return 'red';
 
     const statuses = sheets.map(s => this.getMetricStatus(s, cardData));
@@ -769,6 +794,56 @@ class FormBuilder {
     const arr = cardData[sheetKey]?.[batchId];
     if (!Array.isArray(arr) || rowIdx >= arr.length) return;
     [arr[rowIdx - 1], arr[rowIdx]] = [arr[rowIdx], arr[rowIdx - 1]];
+    arr.forEach((r, idx) => {
+      if (r.sno !== undefined) r.sno = String(idx + 1);
+    });
+    this.triggerAutoSave();
+    this.render(window.dataStore?.data);
+  }
+
+  moveTableRowDown(sheetKey, rowIdx) {
+    if (this.isSubmissionLocked()) {
+      window.showToast('The submission deadline has expired. Records cannot be reordered.', 'warning', 4000, 'Deadline Locked');
+      return;
+    }
+    const card = this.getActiveCard();
+    if (!card) return;
+    const cardData = this.getCardData(card.id);
+    const arr = cardData[sheetKey];
+    if (!Array.isArray(arr) || rowIdx < 0 || rowIdx >= arr.length - 1) return;
+    [arr[rowIdx], arr[rowIdx + 1]] = [arr[rowIdx + 1], arr[rowIdx]];
+    arr.forEach((r, idx) => {
+      if (r.sno !== undefined) r.sno = String(idx + 1);
+      if (r.s_no !== undefined) r.s_no = String(idx + 1);
+      if (r.sl_no !== undefined) r.sl_no = String(idx + 1);
+    });
+    this.triggerAutoSave();
+    this.render(window.dataStore?.data);
+  }
+
+  moveMultiTableRowDown(sheetKey, sectionId, rowIdx) {
+    if (this.isSubmissionLocked()) return;
+    const card = this.getActiveCard();
+    if (!card) return;
+    const cardData = this.getCardData(card.id);
+    const arr = cardData[sheetKey]?.[sectionId];
+    if (!Array.isArray(arr) || rowIdx < 0 || rowIdx >= arr.length - 1) return;
+    [arr[rowIdx], arr[rowIdx + 1]] = [arr[rowIdx + 1], arr[rowIdx]];
+    arr.forEach((r, idx) => {
+      if (r.sno !== undefined) r.sno = String(idx + 1);
+    });
+    this.triggerAutoSave();
+    this.render(window.dataStore?.data);
+  }
+
+  moveBatchTableRowDown(sheetKey, batchId, rowIdx) {
+    if (this.isSubmissionLocked()) return;
+    const card = this.getActiveCard();
+    if (!card) return;
+    const cardData = this.getCardData(card.id);
+    const arr = cardData[sheetKey]?.[batchId];
+    if (!Array.isArray(arr) || rowIdx < 0 || rowIdx >= arr.length - 1) return;
+    [arr[rowIdx], arr[rowIdx + 1]] = [arr[rowIdx + 1], arr[rowIdx]];
     arr.forEach((r, idx) => {
       if (r.sno !== undefined) r.sno = String(idx + 1);
     });
@@ -1219,7 +1294,7 @@ class FormBuilder {
     if (!card) return;
 
     const cards = this.getMasterSchema();
-    const sheets = card.sheets || [];
+    const sheets = this.getVisibleSheets(card);
     const activeSheet = this.getActiveSheet();
     const cardData = this.getCardData(card.id);
     const isAdmin = this.isAdmin();
@@ -1343,17 +1418,19 @@ class FormBuilder {
 
                 const displayName = (s.sheetName || s.key || '').replace(/^Sheet\s*/i, 'Metric ');
                 const labelText = displayName.startsWith('Metric') ? displayName : `Metric ${displayName}`;
+                const isHiddenFromStaff = window.dataStore?.isMetricHidden?.(s.key);
 
                 return `
                   <button 
                     type="button" 
                     id="metric-tab-${s.key}"
                     onclick="formBuilder.switchSheet('${s.key}')" 
-                    class="px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer text-xs ${colorClasses}"
-                    title="${labelText} - Status: ${status === 'empty' ? 'Not Entered' : status === 'unsaved' ? 'Entered (Unsaved)' : 'Entered & Saved'}"
+                    class="px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer text-xs ${colorClasses} ${isHiddenFromStaff ? 'opacity-65 border-dashed' : ''}"
+                    title="${labelText} - Status: ${status === 'empty' ? 'Not Entered' : status === 'unsaved' ? 'Entered (Unsaved)' : 'Entered & Saved'}${isHiddenFromStaff ? ' (Hidden from Staff)' : ''}"
                   >
                     <span class="status-dot w-2 h-2 rounded-full ${dotColor} shrink-0"></span>
                     <span>${labelText}</span>
+                    ${isHiddenFromStaff ? `<i data-lucide="eye-off" class="w-3 h-3 opacity-80 shrink-0" title="Hidden from Staff"></i>` : ''}
                     ${rowCount > 0 ? `
                       <span class="px-1.5 py-0.2 rounded-full text-[10px] ${isActive ? 'bg-black/20 text-white font-bold' : 'bg-white/80 text-slate-700 border border-slate-300 font-bold'}">
                         ${rowCount}
@@ -1367,8 +1444,24 @@ class FormBuilder {
         ` : ''}
 
         <!-- Active Metric Content -->
-        <div class="w-full">
-          ${activeSheet ? this.renderActiveSheetContent(activeSheet, cardData[activeSheet.key], isAdmin) : '<div class="text-slate-500">No metric selected.</div>'}
+        <div class="w-full space-y-3">
+          ${isAdmin && activeSheet ? (() => {
+            const isHidden = window.dataStore?.isMetricHidden?.(activeSheet.key);
+            const mName = (activeSheet.sheetName || activeSheet.key).replace(/^Sheet\s*/i, 'Metric ');
+            return `
+              <div class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border ${isHidden ? 'bg-amber-50 border-amber-300 text-amber-950' : 'bg-slate-50 border-slate-200 text-slate-700'} text-xs">
+                <div class="flex items-center gap-2 font-semibold">
+                  <i data-lucide="${isHidden ? 'eye-off' : 'eye'}" class="w-4 h-4 ${isHidden ? 'text-amber-600' : 'text-emerald-600'}"></i>
+                  <span>Staff Visibility (${mName}): <strong>${isHidden ? 'Hidden from Staff Login' : 'Visible to Staff Login'}</strong></span>
+                </div>
+                <button type="button" onclick="formBuilder.toggleMetricVisibility('${activeSheet.key}')" class="px-3 py-1 rounded-lg font-bold text-xs transition cursor-pointer flex items-center gap-1.5 ${isHidden ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-amber-600 hover:bg-amber-700 text-white'}">
+                  <i data-lucide="${isHidden ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5"></i>
+                  <span>${isHidden ? 'Show to Staff' : 'Hide from Staff'}</span>
+                </button>
+              </div>
+            `;
+          })() : ''}
+          ${activeSheet ? this.renderActiveSheetContent(activeSheet, cardData[activeSheet.key], isAdmin) : '<div class="text-slate-500">No visible metric available.</div>'}
         </div>
 
         <!-- Bottom Action Bar (Review & Save All Down Here) -->
@@ -1412,12 +1505,13 @@ class FormBuilder {
 
     navigateSheet(direction) {
     const card = this.getActiveCard();
-    if (!card || !card.sheets || card.sheets.length <= 1) return;
-    const currIdx = card.sheets.findIndex(s => s.key === this.activeSheetKey);
+    const sheets = this.getVisibleSheets(card);
+    if (sheets.length <= 1) return;
+    const currIdx = sheets.findIndex(s => s.key === this.activeSheetKey);
     let nextIdx = currIdx + direction;
-    if (nextIdx < 0) nextIdx = card.sheets.length - 1;
-    if (nextIdx >= card.sheets.length) nextIdx = 0;
-    this.switchSheet(card.sheets[nextIdx].key);
+    if (nextIdx < 0) nextIdx = sheets.length - 1;
+    if (nextIdx >= sheets.length) nextIdx = 0;
+    this.switchSheet(sheets[nextIdx].key);
   }
 
   // ================= SHEET RENDER DISPATCHER =================
@@ -1986,6 +2080,9 @@ class FormBuilder {
                       <button type="button" ${rIdx === 0 ? 'disabled' : ''} onclick="formBuilder.moveTableRowUp('${sheet.key}', ${rIdx})" title="Move Row Up" class="p-1.5 rounded transition ${rIdx === 0 ? 'text-slate-200 cursor-not-allowed' : 'text-slate-500 hover:text-[#26648E] hover:bg-blue-50 cursor-pointer'}">
                         <i data-lucide="arrow-up" class="w-4 h-4"></i>
                       </button>
+                      <button type="button" ${rIdx === rows.length - 1 ? 'disabled' : ''} onclick="formBuilder.moveTableRowDown('${sheet.key}', ${rIdx})" title="Move Row Down" class="p-1.5 rounded transition ${rIdx === rows.length - 1 ? 'text-slate-200 cursor-not-allowed' : 'text-slate-500 hover:text-[#26648E] hover:bg-blue-50 cursor-pointer'}">
+                        <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                      </button>
                       <button type="button" onclick="formBuilder.deleteTableRow('${sheet.key}', ${rIdx})" title="Delete Row" class="p-1.5 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition cursor-pointer">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                       </button>
@@ -2110,6 +2207,9 @@ class FormBuilder {
                           <div class="inline-flex items-center justify-center gap-1">
                             <button type="button" ${rIdx === 0 ? 'disabled' : ''} onclick="formBuilder.moveMultiTableRowUp('${sheet.key}', '${sec.id}', ${rIdx})" title="Move Row Up" class="p-1.5 rounded transition ${rIdx === 0 ? 'text-slate-200 cursor-not-allowed' : 'text-slate-500 hover:text-[#26648E] hover:bg-blue-50 cursor-pointer'}">
                               <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" ${rIdx === rows.length - 1 ? 'disabled' : ''} onclick="formBuilder.moveMultiTableRowDown('${sheet.key}', '${sec.id}', ${rIdx})" title="Move Row Down" class="p-1.5 rounded transition ${rIdx === rows.length - 1 ? 'text-slate-200 cursor-not-allowed' : 'text-slate-500 hover:text-[#26648E] hover:bg-blue-50 cursor-pointer'}">
+                              <i data-lucide="arrow-down" class="w-4 h-4"></i>
                             </button>
                             <button type="button" onclick="formBuilder.deleteMultiTableRow('${sheet.key}', '${sec.id}', ${rIdx})" title="Delete Row" class="p-1.5 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition cursor-pointer">
                               <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -2239,6 +2339,9 @@ class FormBuilder {
                           <div class="inline-flex items-center justify-center gap-1">
                             <button type="button" ${rIdx === 0 ? 'disabled' : ''} onclick="formBuilder.moveBatchTableRowUp('${sheet.key}', '${bat.id}', ${rIdx})" title="Move Row Up" class="p-1.5 rounded transition ${rIdx === 0 ? 'text-slate-200 cursor-not-allowed' : 'text-slate-500 hover:text-[#26648E] hover:bg-blue-50 cursor-pointer'}">
                               <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" ${rIdx === rows.length - 1 ? 'disabled' : ''} onclick="formBuilder.moveBatchTableRowDown('${sheet.key}', '${bat.id}', ${rIdx})" title="Move Row Down" class="p-1.5 rounded transition ${rIdx === rows.length - 1 ? 'text-slate-200 cursor-not-allowed' : 'text-slate-500 hover:text-[#26648E] hover:bg-blue-50 cursor-pointer'}">
+                              <i data-lucide="arrow-down" class="w-4 h-4"></i>
                             </button>
                             <button type="button" onclick="formBuilder.deleteBatchTableRow('${sheet.key}', '${bat.id}', ${rIdx})" title="Delete Row" class="p-1.5 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition cursor-pointer">
                               <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -2600,7 +2703,7 @@ class FormBuilder {
 
     const deptName = window.dataStore?.activeDepartment || 'Department';
     const cardData = this.getCardData(card.id) || {};
-    const sheets = card.sheets || [];
+    const sheets = this.getVisibleSheets(card);
 
     // Remove existing if any
     const existing = document.getElementById('review-save-preview-modal');
