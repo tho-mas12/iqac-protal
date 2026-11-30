@@ -177,14 +177,26 @@ export async function POST(req: NextRequest) {
 
               const sessionId = registerSession(f.id, cleanUpper);
 
+              // Resolve matching Department record from Prisma for departmentId & shift
+              let resolvedDept: { id: string; name: string; shift: string } | null = null;
+              try {
+                const allDepts = await prisma.department.findMany({ select: { id: true, name: true, shift: true, code: true } });
+                const targetLower = (f.departmentName || '').toLowerCase().trim();
+                const codeLower = (f.code || '').toLowerCase().trim();
+                resolvedDept = allDepts.find(d => d.name.toLowerCase().trim() === targetLower)
+                  || allDepts.find(d => targetLower && (d.name.toLowerCase().includes(targetLower) || targetLower.includes(d.name.toLowerCase())))
+                  || allDepts.find(d => codeLower && d.code?.toLowerCase() === codeLower)
+                  || null;
+              } catch {}
+
               const token = signToken({
                 userId: f.id,
                 username: cleanUpper,
                 name: f.name,
                 role: (f.invitationRole || 'DEPARTMENT') as any,
                 sessionId,
-                departmentId: null,
-                shift: null,
+                departmentId: resolvedDept?.id || null,
+                shift: resolvedDept?.shift || null,
               });
 
               let redirectUrl = '/hub';
@@ -208,7 +220,9 @@ export async function POST(req: NextRequest) {
                   isHod: Boolean(f.isHod),
                   isMqc: Boolean(f.isMqc),
                   isCoursePlanEnabled,
-                  department: { name: f.departmentName, code: f.code },
+                  department: resolvedDept
+                    ? { id: resolvedDept.id, name: resolvedDept.name, code: f.code, shift: resolvedDept.shift }
+                    : { name: f.departmentName, code: f.code },
                   isPasswordChanged: true,
                 },
                 redirectUrl,

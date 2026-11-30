@@ -410,16 +410,9 @@ export default function CommonAdminDashboard() {
           {/* Top Banner (AAA Deep Classic Ocean Theme - Launchpad Hub removed) */}
           <div className="bg-gradient-to-r from-[#163850] via-[#26648E] to-[#1f5072] rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6 border border-[#4F8FC0]/30">
             <div className="space-y-2 relative z-10 max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFE3B3] text-[#26648E] text-[10px] font-black tracking-wider uppercase border border-[#fedba0] shadow-2xs">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#26648E]" />
-                <span>Executive Command Console</span>
-              </div>
               <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
                 Internal Quality Assurance Cell (IQAC)
               </h2>
-              <p className="text-xs sm:text-sm text-slate-100/90 leading-relaxed font-semibold">
-                Unified administrator oversight across the <strong>Invitation Portal</strong>, <strong>AAA Data Platform</strong>, <strong>Course Plan System</strong>, and <strong>Performance Appraisal of Teacher</strong>.
-              </p>
             </div>
 
             <div className="flex flex-row md:flex-col items-center md:items-end gap-3 shrink-0 relative z-10">
@@ -500,9 +493,6 @@ export default function CommonAdminDashboard() {
                     General Instructions &amp; Announcements
                   </h3>
                 </div>
-                <p className="text-xs text-slate-500 font-semibold mt-1">
-                  Create and manage general instructions, quality guidelines, and deadlines displayed on the Staff Common Dashboard.
-                </p>
               </div>
 
               <button

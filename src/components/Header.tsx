@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LogOut, Clock, Menu, ArrowLeft, LayoutDashboard } from 'lucide-react';
+import { LogOut, Clock, ArrowLeft, LayoutDashboard } from 'lucide-react';
 
 interface HeaderProps {
   title: string;
@@ -118,39 +118,8 @@ export default function Header({ title, userName, userRole, departmentName, shif
 
   return (
     <header className="h-16 sm:h-20 bg-white/95 backdrop-blur-md border-b border-[#4F8FC0]/25 px-4 sm:px-6 md:px-8 flex items-center justify-between sticky top-0 z-30 shadow-2xs gap-3 sm:gap-4">
-      {/* Left side: Hamburger (Mobile) + Title + Role Badge */}
+      {/* Left side: Title + Role Badge */}
       <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 overflow-hidden pr-2">
-        {/* Navbar Hide / Show Sidebar Toggle Button (Visible on Desktop & Mobile) */}
-        <button
-          onClick={() => {
-            if (typeof window !== 'undefined') {
-              if (window.innerWidth < 768) {
-                handleOpenMobileSidebar();
-              } else {
-                window.dispatchEvent(new CustomEvent('toggle-iqac-sidebar'));
-              }
-            }
-          }}
-          className={`p-2 sm:p-2.5 rounded-xl border transition-all duration-200 shrink-0 cursor-pointer flex items-center gap-2 active:scale-95 group z-40 ${
-            isSidebarHidden
-              ? 'menu-blink ring-2 ring-[#26648E] bg-[#FFE3B3] text-[#26648E] border-[#fedba0] shadow-md font-black'
-              : 'bg-white hover:bg-[#f0f5f9] text-[#26648E] hover:text-[#1f5072] border-[#4F8FC0]/30 shadow-xs hover:shadow-sm'
-          }`}
-          title={isSidebarHidden ? "Navbar is hidden — Click here to show full menu" : "Toggle Navigation Menu (Hide Sidebar for full page view)"}
-          aria-label="Toggle navigation menu"
-        >
-          <Menu className={`w-5 h-5 ${isSidebarHidden ? 'text-[#26648E] stroke-[2.5]' : 'text-[#26648E]'} group-hover:scale-110 transition-transform`} />
-          <span className={`text-xs font-black ${isSidebarHidden ? 'inline text-[#26648E]' : 'hidden sm:inline text-[#26648E]'}`}>
-            Menu
-          </span>
-          {isSidebarHidden && (
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-600"></span>
-            </span>
-          )}
-        </button>
-
         <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
           <h1 className="text-xs sm:text-sm md:text-base font-black text-[#26648E] font-crest tracking-tight truncate shrink min-w-0">
             {title}

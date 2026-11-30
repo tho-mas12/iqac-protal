@@ -356,9 +356,6 @@ export default function AdminAppraisalQuestionsPage() {
                     Teacher Performance Appraisal Questions Manager
                   </h2>
                 </div>
-                <p className="text-xs text-slate-600 max-w-3xl leading-relaxed font-semibold">
-                  Curate the faculty-specific self-appraisal form. Add custom criteria with specific field types (Short Answer, Big Answer, Dropdown, Calendar, Numbers), edit, delete, and control global or question-wise availability for staff.
-                </p>
               </div>
 
               <div className="flex items-center gap-2 flex-wrap shrink-0">

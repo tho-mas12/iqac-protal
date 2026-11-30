@@ -119,7 +119,7 @@ export default function LoginPage() {
             />
           </div>
 
-          <h1 className="text-xl sm:text-2xl font-black text-[#26648E] font-crest tracking-tight">
+          <h1 className="text-base sm:text-lg font-black text-[#26648E] font-crest tracking-tight whitespace-nowrap">
             Internal Quality Assurance Cell
           </h1>
           <p className="text-xs font-bold text-slate-700 mt-1">
@@ -217,7 +217,13 @@ export default function LoginPage() {
 
       {/* Powered by Company Logo (Small Curved Rectangle at bottom right) */}
       <div className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-20 pointer-events-auto">
-        <div className="bg-white/95 backdrop-blur-md p-1 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg transition-all duration-300 hover:scale-105 flex items-center justify-center">
+        <a
+          href="https://frontierwox.in/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Visit FrontierWox Tech Private Limited"
+          className="bg-white/95 backdrop-blur-md p-1 rounded-2xl border border-slate-200/90 shadow-md hover:shadow-lg transition-all duration-300 hover:scale-105 flex items-center justify-center cursor-pointer"
+        >
           <Image
             src="/frontierwox-logo.png"
             alt="Powered by FrontierWox Tech Private Limited"
@@ -226,7 +232,7 @@ export default function LoginPage() {
             className="h-9 sm:h-11 w-auto object-contain rounded-xl"
             priority
           />
-        </div>
+        </a>
       </div>
 
       {/* Session Lock Conflict Modal Popup */}

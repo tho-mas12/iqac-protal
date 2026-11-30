@@ -470,9 +470,6 @@ export default function AccessControlPage() {
                     Central User Access Control &amp; Roles
                   </h2>
                 </div>
-                <p className="text-xs text-slate-600 max-w-3xl leading-relaxed font-semibold">
-                  Manage the institutional user roster ({totalFacultyCount} members). Configure Invitation access roles (Staff, Administrator, Director), grant <strong>MQC Member status</strong> for AAA Data Platform access, and designate <strong>HODs</strong> for Course Plan departmental status sign-off.
-                </p>
               </div>
 
               <div className="flex items-center gap-2 shrink-0 flex-wrap">

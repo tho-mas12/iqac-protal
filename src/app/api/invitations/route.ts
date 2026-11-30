@@ -20,22 +20,38 @@ export async function GET(req: NextRequest) {
     const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit')!) : undefined;
 
     const where: any = {};
-    const userRole = (session as any).invitationRole || session.role;
+    const userRole = ((session as any).invitationRole || session.role || '').toUpperCase();
+    const baseRole = (session.role || '').toUpperCase();
     const isCentralAuthority =
       userRole === 'DIRECTOR' ||
       userRole === 'ADMINISTRATOR' ||
       userRole === 'ADMIN' ||
-      session.role === 'DIRECTOR' ||
-      session.role === 'ADMINISTRATOR' ||
-      session.role === 'ADMIN' ||
-      session.username?.toLowerCase() === 'staff' ||
+      baseRole === 'DIRECTOR' ||
+      baseRole === 'ADMINISTRATOR' ||
+      baseRole === 'ADMIN' ||
       session.username?.toLowerCase() === 'admin';
 
-    // Department role filtering: Central authorities see all; departments only see their own
-    if (departmentId && departmentId !== 'ALL') {
+    // Department role filtering: Central authorities see all; staff/department users only see their own department
+    let effectiveDeptId = session.departmentId || null;
+    if (!isCentralAuthority && !effectiveDeptId && session.username) {
+      try {
+        const { getAcademicRoles } = require('@/lib/academic-roles');
+        const roles = getAcademicRoles();
+        const fac = (roles?.faculty || []).find((f: any) => f.id?.toLowerCase() === session.username.toLowerCase());
+        if (fac?.departmentName) {
+          const allDepts = await prisma.department.findMany({ select: { id: true, name: true } });
+          const targetLower = fac.departmentName.toLowerCase().trim();
+          const matched = allDepts.find(d => d.name.toLowerCase().trim() === targetLower)
+            || allDepts.find(d => d.name.toLowerCase().includes(targetLower) || targetLower.includes(d.name.toLowerCase()));
+          if (matched) effectiveDeptId = matched.id;
+        }
+      } catch {}
+    }
+
+    if (!isCentralAuthority) {
+      where.departmentId = effectiveDeptId || '__NONE__';
+    } else if (departmentId && departmentId !== 'ALL') {
       where.departmentId = departmentId;
-    } else if (!isCentralAuthority && session.departmentId) {
-      where.departmentId = session.departmentId;
     }
 
     if (staffFilter === 'pending_action') {
@@ -107,8 +123,10 @@ export async function GET(req: NextRequest) {
       take: limit,
     });
 
-    // Calculate statistics: Central authorities see global totals; departments see department totals
-    const statsWhere = !isCentralAuthority && session.departmentId ? { departmentId: session.departmentId } : {};
+    // Calculate statistics: Central authorities see global totals; staff/departments see only their own department totals
+    const statsWhere = !isCentralAuthority
+      ? { departmentId: effectiveDeptId || '__NONE__' }
+      : (departmentId && departmentId !== 'ALL' ? { departmentId } : {});
     
     const [total, pending, remarks, approved, staffPendingActions, staffCompletedCount] = await Promise.all([
       prisma.invitation.count({ where: statsWhere }),

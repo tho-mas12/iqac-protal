@@ -194,9 +194,8 @@ export default function StaffCommonDashboard() {
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative z-10 transition-all duration-300 ease-in-out">
         {/* Top Header */}
         <Header
-          title="Staff & Faculty Quality Dashboard"
+          title="Faculty Dashboard"
           userName={user?.name}
-          userRole={user?.role || 'Staff'}
         />
 
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 scroll-smooth">
