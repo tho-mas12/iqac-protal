@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { logAction } from '@/lib/action-logger';
+import { syncSubmissionToIqacAaa } from '@/lib/iqac-aaa-sync';
 import fs from 'fs';
 import path from 'path';
 
@@ -250,6 +251,15 @@ export async function POST(req: NextRequest) {
           }
         }
       }
+      // Also sync normalized metric rows into iqac_aaa.metric_* tables
+      await syncSubmissionToIqacAaa({
+        departmentId: department_id,
+        departmentName: deptName,
+        academicYear: year,
+        submittedBy: submitter,
+        data,
+      });
+
       savedInDb = true;
     } catch (dbErr) {
       console.error('[AAA Submission] Error saving to MySQL:', dbErr);
