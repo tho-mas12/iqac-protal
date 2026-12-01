@@ -10,8 +10,10 @@ export async function POST(
 ) {
   try {
     const session = await getCurrentUser();
-    if (!session || session.role !== 'DEPARTMENT') {
-      return NextResponse.json({ error: 'Only departments can re-upload corrected invitations' }, { status: 403 });
+    const roleUpper = (session?.role || '').toUpperCase();
+    const allowedRoles = ['DEPARTMENT', 'STAFF', 'FACULTY', 'HEAD', 'MQC', 'ADMIN', 'ADMINISTRATOR'];
+    if (!session || !allowedRoles.includes(roleUpper)) {
+      return NextResponse.json({ error: 'Only authorized staff or departments can re-upload corrected invitations' }, { status: 403 });
     }
 
     const { id } = params;
@@ -25,7 +27,28 @@ export async function POST(
       return NextResponse.json({ error: 'Invitation not found' }, { status: 404 });
     }
 
-    if (invitation.departmentId !== session.departmentId) {
+    const isCentral = roleUpper === 'ADMIN' || roleUpper === 'ADMINISTRATOR';
+    let effectiveDeptId = session.departmentId || null;
+    if (!isCentral && !effectiveDeptId && session.username) {
+      try {
+        const fs = require('fs');
+        const path = require('path');
+        const facPath = path.join(process.cwd(), 'data', 'faculty_directory.json');
+        if (fs.existsSync(facPath)) {
+          const facData = JSON.parse(fs.readFileSync(facPath, 'utf8'));
+          const f = (facData.faculty || []).find(
+            (x: any) => x.username && x.username.toLowerCase() === session.username.toLowerCase()
+          );
+          if (f?.departmentName) {
+            const { ensureAndResolveDepartment } = await import('@/lib/dept-resolver');
+            const resolved = await ensureAndResolveDepartment(f.departmentName, f.code);
+            if (resolved) effectiveDeptId = resolved.id;
+          }
+        }
+      } catch {}
+    }
+
+    if (!isCentral && invitation.departmentId !== effectiveDeptId) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
