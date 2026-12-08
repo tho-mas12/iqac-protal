@@ -375,6 +375,14 @@ class LessonPlanApp {
     this.syllabusCourses = [];
     this.syllabusByCode = new Map();
     this.syllabusLoaded = false;
+    this.currentUser = null;
+    this.authChecked = false;
+    this.authBackendAvailable = true;
+    this.loginError = '';
+    this.loginLoading = false;
+    this.loginShowPassword = false;
+    this.loginUsername = '';
+    this.sessionConflictMessage = '';
     this.selectedDept = localStorage.getItem('LP_SELECTED_DEPT') || 'Computer Science';
     this.plans = this.loadSavedPlans();
     this.activePlan = this.createDefaultPlan();
@@ -384,14 +392,163 @@ class LessonPlanApp {
   }
 
   async init() {
+    await this.checkAuth();
     await Promise.all([
       this.loadDepartmentsData(),
       this.loadSyllabusData()
     ]);
+    this.applyUserToActivePlan();
     if (!this.activePlan.department_name) {
       this.activePlan.department_name = this.selectedDept;
     }
     this.render();
+  }
+
+  async checkAuth() {
+    try {
+      const res = await fetch('/api/auth/me', { credentials: 'include' });
+      if (res.status === 404) {
+        // Local static preview without Next.js backend
+        this.authBackendAvailable = false;
+        this.authChecked = true;
+        return;
+      }
+      this.authBackendAvailable = true;
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.authenticated && data.user) {
+        this.currentUser = data.user;
+      } else {
+        this.currentUser = null;
+        if (data.sessionTerminated && data.reason) {
+          this.loginError = data.reason;
+        }
+      }
+    } catch (e) {
+      this.authBackendAvailable = false;
+      this.currentUser = null;
+    }
+    this.authChecked = true;
+  }
+
+  applyUserToActivePlan() {
+    if (!this.currentUser || !this.activePlan) return;
+    const deptName = (this.currentUser.department && this.currentUser.department.name) || this.currentUser.departmentName || '';
+    if (deptName) {
+      const matched = this.matchDepartmentName(deptName);
+      if (matched) {
+        this.activePlan.department_name = matched;
+        this.selectedDept = matched;
+        localStorage.setItem('LP_SELECTED_DEPT', matched);
+      }
+    }
+    if (this.currentUser.name && !this.activePlan.faculty_name) {
+      this.activePlan.faculty_name = this.currentUser.name;
+    }
+  }
+
+  async executeLogin(forceSignout = false) {
+    const userEl = document.getElementById('lp-login-username');
+    const passEl = document.getElementById('lp-login-password');
+    const username = (userEl ? userEl.value : this.loginUsername).trim();
+    const password = passEl ? passEl.value : '';
+
+    this.loginUsername = username;
+
+    if (!username || !password) {
+      this.loginError = 'Please enter both username and password.';
+      this.render();
+      return;
+    }
+
+    this.loginLoading = true;
+    this.loginError = '';
+    this.sessionConflictMessage = '';
+    this.render();
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          username: username.toUpperCase(),
+          password,
+          forceSignout
+        })
+      });
+
+      const data = await res.json().catch(() => ({ error: 'Server communication error. Please try again.' }));
+
+      if (data.sessionConflict) {
+        this.sessionConflictMessage = data.message || 'This account is currently active on another device or browser.';
+        this.loginLoading = false;
+        this.render();
+        return;
+      }
+
+      if (!res.ok) {
+        this.loginError = data.error || 'Invalid username or password.';
+        this.loginLoading = false;
+        this.render();
+        return;
+      }
+
+      if (data.user) {
+        this.currentUser = data.user;
+        try {
+          localStorage.setItem('IQAC_SSO_USER', JSON.stringify({
+            id: data.user.id,
+            username: data.user.username,
+            name: data.user.name,
+            role: data.user.role,
+            invitationRole: data.user.invitationRole,
+            sessionId: data.user.sessionId,
+            isHod: data.user.isHod,
+            isMqc: data.user.isMqc,
+            department: data.user.department,
+            loggedInAt: new Date().toISOString()
+          }));
+        } catch (e) {}
+      } else {
+        await this.checkAuth();
+      }
+
+      this.loginLoading = false;
+      this.loginError = '';
+      this.sessionConflictMessage = '';
+      this.applyUserToActivePlan();
+      this.render();
+      this.showToast(`Welcome, ${(this.currentUser && (this.currentUser.name || this.currentUser.username)) || 'User'}!`, 'success');
+    } catch (e) {
+      this.loginError = 'Unable to reach authentication server. Please try again.';
+      this.loginLoading = false;
+      this.render();
+    }
+  }
+
+  async logout() {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch (e) {}
+    try {
+      localStorage.removeItem('IQAC_SSO_USER');
+    } catch (e) {}
+    this.currentUser = null;
+    this.loginError = '';
+    this.sessionConflictMessage = '';
+    this.render();
+  }
+
+  toggleLoginPassword() {
+    const passEl = document.getElementById('lp-login-password');
+    const curVal = passEl ? passEl.value : '';
+    this.loginShowPassword = !this.loginShowPassword;
+    this.render();
+    const newPassEl = document.getElementById('lp-login-password');
+    if (newPassEl) {
+      newPassEl.value = curVal;
+      newPassEl.focus();
+    }
   }
 
   async loadDepartmentsData() {
@@ -1001,6 +1158,7 @@ class LessonPlanApp {
 
   createNewPlan() {
     this.activePlan = this.createDefaultPlan();
+    this.applyUserToActivePlan();
     this.activeStageIndex = 0;
     this.viewMode = 'form';
     this.render();
@@ -1072,9 +1230,28 @@ class LessonPlanApp {
 
   // ================= RENDERING =================
   render() {
-    this.renderHeaderActions();
+    const header = document.querySelector('header');
+    const footer = document.querySelector('footer');
     const root = document.getElementById('lesson-plan-root');
     if (!root) return;
+
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const requiresLogin = this.authBackendAvailable ? !this.currentUser : false;
+
+    if (requiresLogin) {
+      if (header) header.classList.add('hidden');
+      if (footer) footer.classList.add('hidden');
+      root.innerHTML = this.renderLoginHtml();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+      return;
+    }
+
+    if (header) header.classList.remove('hidden');
+    if (footer) footer.classList.remove('hidden');
+
+    this.renderHeaderActions();
 
     if (this.viewMode === 'dashboard') {
       root.innerHTML = this.renderDashboardHtml();
@@ -1089,9 +1266,131 @@ class LessonPlanApp {
     }
   }
 
+  renderLoginHtml() {
+    return `
+      <div class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-900/60 overflow-y-auto">
+        <img
+          src="college-bg.jpg"
+          alt="St. Joseph's College"
+          class="fixed inset-0 w-full h-full object-cover opacity-25 pointer-events-none"
+        />
+        <div class="relative z-10 w-full max-w-md bg-white/95 backdrop-blur-md rounded-3xl border border-slate-200 shadow-2xl p-6 sm:p-8 space-y-6 animate-fadeIn">
+          <div class="text-center space-y-2">
+            <img src="sjc-logo.png" alt="St. Joseph's College Logo" class="h-16 w-auto mx-auto drop-shadow-sm" />
+            <div class="text-[11px] font-black uppercase tracking-widest text-indigo-700">
+              Internal Quality Assurance Cell (IQAC)
+            </div>
+            <h2 class="text-xl font-black text-slate-900">Lesson Plan Portal</h2>
+            <p class="text-xs text-slate-500 font-medium">
+              Sign in using your IQAC Portal credentials
+            </p>
+          </div>
+
+          ${this.loginError ? `
+            <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700 flex items-start gap-2">
+              <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+              <span>${this.escapeHtml(this.loginError)}</span>
+            </div>
+          ` : ''}
+
+          ${this.sessionConflictMessage ? `
+            <div class="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-3">
+              <div class="text-xs font-bold text-amber-900 flex items-start gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                <span>${this.escapeHtml(this.sessionConflictMessage)}</span>
+              </div>
+              <button
+                type="button"
+                onclick="lessonPlanApp.executeLogin(true)"
+                class="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black cursor-pointer transition"
+              >
+                Sign Out Other Device &amp; Continue
+              </button>
+            </div>
+          ` : ''}
+
+          <form onsubmit="event.preventDefault(); lessonPlanApp.executeLogin(false);" class="space-y-4">
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Username / Staff ID</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 pointer-events-none">
+                  <i data-lucide="user" class="w-4 h-4"></i>
+                </span>
+                <input
+                  id="lp-login-username"
+                  type="text"
+                  required
+                  autocomplete="username"
+                  value="${this.escapeHtml(this.loginUsername)}"
+                  oninput="lessonPlanApp.loginUsername = this.value"
+                  placeholder="Enter your IQAC username"
+                  class="w-full pl-9 pr-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Password</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 pointer-events-none">
+                  <i data-lucide="lock" class="w-4 h-4"></i>
+                </span>
+                <input
+                  id="lp-login-password"
+                  type="${this.loginShowPassword ? 'text' : 'password'}"
+                  required
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  class="w-full pl-9 pr-10 py-2.5 text-sm rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                />
+                <button
+                  type="button"
+                  onclick="lessonPlanApp.toggleLoginPassword()"
+                  class="absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                  title="Show / Hide Password"
+                >
+                  <i data-lucide="${this.loginShowPassword ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              ${this.loginLoading ? 'disabled' : ''}
+              class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-900 to-indigo-800 hover:from-blue-800 hover:to-indigo-700 text-white text-sm font-black shadow-md flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-60"
+            >
+              <span>${this.loginLoading ? 'Signing in...' : 'Sign In to Lesson Plan'}</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </form>
+
+          <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] font-bold text-slate-500">
+            <a href="/" class="hover:text-indigo-700 transition">← Main IQAC Portal</a>
+            <span>St. Joseph's College (Autonomous)</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   renderHeaderActions() {
     const el = document.getElementById('header-actions-section');
     if (!el) return;
+
+    const userBadgeHtml = this.currentUser ? `
+      <span class="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5">
+        <i data-lucide="user-check" class="w-3.5 h-3.5 text-indigo-600"></i>
+        <span class="max-w-[140px] truncate">${this.escapeHtml(this.currentUser.name || this.currentUser.username)}</span>
+      </span>
+      <button
+        type="button"
+        onclick="lessonPlanApp.logout()"
+        class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+      >
+        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Logout</span>
+      </button>
+    ` : '';
 
     el.innerHTML = `
       <button
@@ -1128,6 +1427,7 @@ class LessonPlanApp {
         <i data-lucide="printer" class="w-3.5 h-3.5"></i>
         <span class="hidden sm:inline">Print / PDF</span>
       </button>
+      ${userBadgeHtml}
     `;
   }
 
