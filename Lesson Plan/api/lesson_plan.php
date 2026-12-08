@@ -3,7 +3,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-cache, no-store, must-revalidate');
 
 define('LP_DB_HOST', '127.0.0.1');
-define('LP_DB_NAME', 'iqac_course_plan');
+define('LP_DB_NAME', 'iqac_lesson_plan');
 define('LP_DB_USER', 'iqac_user');
 define('LP_DB_PASS', 'sjcIQAC-portal26');
 
