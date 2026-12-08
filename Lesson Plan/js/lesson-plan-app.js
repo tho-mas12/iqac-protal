@@ -383,10 +383,15 @@ class LessonPlanApp {
     this.loginShowPassword = false;
     this.loginUsername = '';
     this.sessionConflictMessage = '';
+    this.serverPlans = [];
+    this.adminTab = 'department'; // 'department' | 'faculty' | 'course'
+    this.adminDeptFilter = 'all';
+    this.adminStatusFilter = 'all';
+    this.adminSearch = '';
     this.selectedDept = localStorage.getItem('LP_SELECTED_DEPT') || 'Computer Science';
     this.plans = this.loadSavedPlans();
     this.activePlan = this.createDefaultPlan();
-    this.viewMode = 'form'; // 'form' | 'dashboard' | 'print'
+    this.viewMode = 'form'; // 'form' | 'dashboard' | 'admin' | 'print'
     this.editorLayout = 'focused'; // 'focused' (1 stage at a time) | 'all' (all 7 stages stacked)
     this.activeStageIndex = 0; // 0..6
   }
@@ -395,13 +400,44 @@ class LessonPlanApp {
     await this.checkAuth();
     await Promise.all([
       this.loadDepartmentsData(),
-      this.loadSyllabusData()
+      this.loadSyllabusData(),
+      this.fetchServerPlans()
     ]);
     this.applyUserToActivePlan();
     if (!this.activePlan.department_name) {
       this.activePlan.department_name = this.selectedDept;
     }
     this.render();
+  }
+
+  canAccessAdminPanel() {
+    if (!this.authBackendAvailable) return true;
+    if (!this.currentUser) return false;
+    const role = (this.currentUser.role || '').toUpperCase();
+    return (
+      role === 'ADMIN' ||
+      role === 'DIRECTOR' ||
+      role === 'ADMINISTRATOR' ||
+      role === 'DEPARTMENT' ||
+      Boolean(this.currentUser.isMqc) ||
+      Boolean(this.currentUser.isHod)
+    );
+  }
+
+  async fetchServerPlans() {
+    try {
+      const res = await fetch('api/lesson_plan.php?action=list', { cache: 'no-store' });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        this.serverPlans = json.data;
+        // Merge server plans with local plans for the current user
+        const byId = new Map();
+        this.plans.forEach(p => byId.set(p.id, p));
+        this.serverPlans.forEach(p => byId.set(p.id, p));
+        this.plans = Array.from(byId.values()).sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
+      }
+    } catch (e) {}
   }
 
   async checkAuth() {
@@ -1165,12 +1201,14 @@ class LessonPlanApp {
     this.showToast('Started a new blank Lesson Plan', 'info');
   }
 
-  saveCurrentPlan() {
+  async saveCurrentPlan(status = 'Submitted') {
     const { totalAllocated } = this.getStageTimingMap();
     if (totalAllocated !== 60) {
       this.showToast(`Total class duration must be exactly 60 minutes to save (currently ${totalAllocated} min).`, 'error');
       return;
     }
+    this.activePlan.status = status;
+    this.activePlan.username = (this.currentUser && this.currentUser.username) || this.activePlan.username || '';
     this.activePlan.updated_at = new Date().toISOString();
     const idx = this.plans.findIndex(p => p.id === this.activePlan.id);
     const clone = JSON.parse(JSON.stringify(this.activePlan));
@@ -1180,8 +1218,20 @@ class LessonPlanApp {
       this.plans.unshift(clone);
     }
     this.persistPlans();
+
+    try {
+      const res = await fetch('api/lesson_plan.php?action=save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(clone)
+      });
+      if (res.ok) {
+        await this.fetchServerPlans();
+      }
+    } catch (e) {}
+
     this.renderHeaderActions();
-    this.showToast('Lesson Plan saved locally!', 'success');
+    this.showToast('Lesson Plan saved!', 'success');
   }
 
   editSavedPlan(planId) {
@@ -1206,10 +1256,18 @@ class LessonPlanApp {
     this.showToast('Lesson Plan duplicated', 'info');
   }
 
-  deleteSavedPlan(planId) {
+  async deleteSavedPlan(planId) {
     if (!confirm('Delete this saved Lesson Plan?')) return;
     this.plans = this.plans.filter(p => p.id !== planId);
+    this.serverPlans = this.serverPlans.filter(p => p.id !== planId);
     this.persistPlans();
+    try {
+      await fetch('api/lesson_plan.php?action=delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: planId })
+      });
+    } catch (e) {}
     this.render();
     this.showToast('Lesson Plan deleted', 'warning');
   }
@@ -1255,6 +1313,8 @@ class LessonPlanApp {
 
     if (this.viewMode === 'dashboard') {
       root.innerHTML = this.renderDashboardHtml();
+    } else if (this.viewMode === 'admin') {
+      root.innerHTML = this.renderAdminPanelHtml();
     } else if (this.viewMode === 'print') {
       root.innerHTML = this.renderPrintHtml();
     } else {
@@ -1409,16 +1469,16 @@ class LessonPlanApp {
         <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i>
         <span>Saved Plans (${this.plans.length})</span>
       </button>
-      <button
-        type="button"
-        onclick="lessonPlanApp.loadNormalizationExample()"
-        class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
-        title="Load complete Normalization example across all 7 stages"
-      >
-        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
-        <span class="hidden sm:inline">Load Normalization Example</span>
-        <span class="sm:hidden">Example</span>
-      </button>
+      ${this.canAccessAdminPanel() ? `
+        <button
+          type="button"
+          onclick="lessonPlanApp.fetchServerPlans().then(() => lessonPlanApp.setViewMode('admin'))"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${this.viewMode === 'admin' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200'}"
+        >
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>Admin Panel</span>
+        </button>
+      ` : ''}
       <button
         type="button"
         onclick="lessonPlanApp.setViewMode('print')"
@@ -1652,15 +1712,6 @@ class LessonPlanApp {
               >
                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
                 <span>Save Plan</span>
-              </button>
-              <button
-                type="button"
-                onclick="lessonPlanApp.exportPlanJson()"
-                class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
-                title="Export Lesson Plan as JSON"
-              >
-                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                <span>JSON</span>
               </button>
               <button
                 type="button"
@@ -2270,6 +2321,282 @@ class LessonPlanApp {
     `;
   }
 
+  setAdminTab(tab) {
+    this.adminTab = tab;
+    this.render();
+  }
+
+  setAdminDeptFilter(dept) {
+    this.adminDeptFilter = dept;
+    this.render();
+  }
+
+  setAdminSearch(val) {
+    this.adminSearch = val;
+    this.render();
+    const el = document.getElementById('lp-admin-search');
+    if (el) {
+      el.focus();
+      const len = el.value.length;
+      el.setSelectionRange(len, len);
+    }
+  }
+
+  openAdminPlan(planId, targetView = 'print') {
+    const allPlans = this.serverPlans.length > 0 ? this.serverPlans : this.plans;
+    const found = allPlans.find(p => p.id === planId);
+    if (!found) return;
+    this.activePlan = JSON.parse(JSON.stringify(found));
+    this.viewMode = targetView;
+    this.render();
+  }
+
+  renderAdminPanelHtml() {
+    const allPlans = this.serverPlans.length > 0 ? this.serverPlans : this.plans;
+    const searchLower = (this.adminSearch || '').trim().toLowerCase();
+
+    const filteredPlans = allPlans.filter(p => {
+      if (this.adminDeptFilter !== 'all' && (p.department_name || '') !== this.adminDeptFilter) return false;
+      if (searchLower) {
+        const hay = `${p.department_name || ''} ${p.faculty_name || ''} ${p.course_code || ''} ${p.course_title || ''} ${p.unit_topic || ''}`.toLowerCase();
+        if (!hay.includes(searchLower)) return false;
+      }
+      return true;
+    });
+
+    const uniqueDepts = new Set(allPlans.map(p => p.department_name).filter(Boolean));
+    const uniqueFaculty = new Set(allPlans.map(p => p.faculty_name).filter(Boolean));
+    const uniqueCourses = new Set(allPlans.map(p => p.course_code).filter(Boolean));
+
+    // 1. Department-wise aggregation
+    const deptRows = this.departments
+      .filter(d => this.adminDeptFilter === 'all' || d.name === this.adminDeptFilter)
+      .filter(d => !searchLower || d.name.toLowerCase().includes(searchLower))
+      .map(d => {
+        const deptPlans = allPlans.filter(p => (p.department_name || '') === d.name);
+        const facSet = new Set(deptPlans.map(p => p.faculty_name).filter(Boolean));
+        const courseSet = new Set(deptPlans.map(p => p.course_code).filter(Boolean));
+        return {
+          name: d.name,
+          totalFaculty: (d.faculty || []).length,
+          activeFaculty: facSet.size,
+          totalPlans: deptPlans.length,
+          coursesCovered: courseSet.size
+        };
+      });
+
+    // 2. Faculty-wise aggregation
+    const facultyRows = [];
+    this.departments
+      .filter(d => this.adminDeptFilter === 'all' || d.name === this.adminDeptFilter)
+      .forEach(d => {
+        (d.faculty || []).forEach(f => {
+          const fname = typeof f === 'string' ? f : f.name;
+          if (searchLower && !`${d.name} ${fname}`.toLowerCase().includes(searchLower)) return;
+          const fPlans = allPlans.filter(p => (p.department_name || '') === d.name && (p.faculty_name || '') === fname);
+          const courses = Array.from(new Set(fPlans.map(p => p.course_code).filter(Boolean)));
+          facultyRows.push({
+            department: d.name,
+            name: fname,
+            totalPlans: fPlans.length,
+            courses,
+            latestDate: fPlans[0]?.lesson_date || '—',
+            latestPlanId: fPlans[0]?.id || null
+          });
+        });
+      });
+
+    // 3. Course-wise aggregation
+    const courseMap = new Map();
+    filteredPlans.forEach(p => {
+      const key = `${p.department_name || ''}||${p.course_code || 'N/A'}`;
+      if (!courseMap.has(key)) {
+        courseMap.set(key, {
+          department: p.department_name || '—',
+          course_code: p.course_code || '—',
+          course_title: p.course_title || '—',
+          faculty: new Set(),
+          plans: []
+        });
+      }
+      const entry = courseMap.get(key);
+      if (p.faculty_name) entry.faculty.add(p.faculty_name);
+      entry.plans.push(p);
+    });
+    const courseRows = Array.from(courseMap.values());
+
+    return `
+      <div class="space-y-5 animate-fadeIn">
+        <!-- Admin Header -->
+        <div class="bg-gradient-to-r from-indigo-950 to-purple-900 text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="text-[11px] font-black uppercase tracking-widest text-amber-300">IQAC Administrative Overview</div>
+            <h2 class="text-xl font-black">Lesson Plan Status Panel</h2>
+            <p class="text-xs text-indigo-200">Monitor Faculty-wise, Department-wise, and Course-wise Lesson Plan submissions</p>
+          </div>
+          <button
+            type="button"
+            onclick="lessonPlanApp.fetchServerPlans().then(() => { lessonPlanApp.render(); lessonPlanApp.showToast('Refreshed status from server', 'info'); })"
+            class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+          >
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Refresh Data</span>
+          </button>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+            <div class="text-[11px] font-bold uppercase text-slate-400">Total Lesson Plans</div>
+            <div class="text-2xl font-black text-indigo-900 mt-1">${allPlans.length}</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+            <div class="text-[11px] font-bold uppercase text-slate-400">Active Departments</div>
+            <div class="text-2xl font-black text-emerald-700 mt-1">${uniqueDepts.size} / ${this.departments.length}</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+            <div class="text-[11px] font-bold uppercase text-slate-400">Active Faculty</div>
+            <div class="text-2xl font-black text-sky-700 mt-1">${uniqueFaculty.size}</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+            <div class="text-[11px] font-bold uppercase text-slate-400">Courses Covered</div>
+            <div class="text-2xl font-black text-amber-600 mt-1">${uniqueCourses.size}</div>
+          </div>
+        </div>
+
+        <!-- Tabs + Filters -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+            <button type="button" onclick="lessonPlanApp.setAdminTab('department')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${this.adminTab === 'department' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">Department-wise</button>
+            <button type="button" onclick="lessonPlanApp.setAdminTab('faculty')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${this.adminTab === 'faculty' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">Faculty-wise</button>
+            <button type="button" onclick="lessonPlanApp.setAdminTab('course')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${this.adminTab === 'course' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">Course-wise</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select
+              onchange="lessonPlanApp.setAdminDeptFilter(this.value)"
+              class="text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-700 focus:outline-none"
+            >
+              <option value="all">All Departments (${this.departments.length})</option>
+              ${this.departments.map(d => `<option value="${this.escapeHtml(d.name)}" ${this.adminDeptFilter === d.name ? 'selected' : ''}>${this.escapeHtml(d.name)}</option>`).join('')}
+            </select>
+            <input
+              id="lp-admin-search"
+              type="text"
+              value="${this.escapeHtml(this.adminSearch)}"
+              oninput="lessonPlanApp.setAdminSearch(this.value)"
+              placeholder="Search faculty, dept, course..."
+              class="text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 w-52"
+            />
+          </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+          ${this.adminTab === 'department' ? `
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px] font-black">
+                <tr>
+                  <th class="p-3.5">Department</th>
+                  <th class="p-3.5 text-center">Total Faculty</th>
+                  <th class="p-3.5 text-center">Active Faculty</th>
+                  <th class="p-3.5 text-center">Courses Covered</th>
+                  <th class="p-3.5 text-center">Total Plans</th>
+                  <th class="p-3.5 text-center">Status</th>
+                  <th class="p-3.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${deptRows.map(r => `
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="p-3.5 font-extrabold text-slate-900">${this.escapeHtml(r.name)}</td>
+                    <td class="p-3.5 text-center font-semibold">${r.totalFaculty}</td>
+                    <td class="p-3.5 text-center font-bold text-sky-700">${r.activeFaculty}</td>
+                    <td class="p-3.5 text-center font-bold text-indigo-700">${r.coursesCovered}</td>
+                    <td class="p-3.5 text-center font-black text-slate-900">${r.totalPlans}</td>
+                    <td class="p-3.5 text-center">
+                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${r.totalPlans > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
+                        ${r.totalPlans > 0 ? 'Active' : 'Pending'}
+                      </span>
+                    </td>
+                    <td class="p-3.5 text-right">
+                      <button type="button" onclick="lessonPlanApp.adminDeptFilter='${this.escapeHtml(r.name)}'; lessonPlanApp.setAdminTab('faculty')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer">
+                        View Faculty
+                      </button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          ` : this.adminTab === 'faculty' ? `
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px] font-black">
+                <tr>
+                  <th class="p-3.5">Faculty Name</th>
+                  <th class="p-3.5">Department</th>
+                  <th class="p-3.5 text-center">Plans</th>
+                  <th class="p-3.5">Courses Covered</th>
+                  <th class="p-3.5 text-center">Latest Date</th>
+                  <th class="p-3.5 text-center">Status</th>
+                  <th class="p-3.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${facultyRows.map(r => `
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="p-3.5 font-extrabold text-slate-900">${this.escapeHtml(r.name)}</td>
+                    <td class="p-3.5 font-semibold text-slate-600">${this.escapeHtml(r.department)}</td>
+                    <td class="p-3.5 text-center font-black">${r.totalPlans}</td>
+                    <td class="p-3.5 font-semibold text-indigo-800">${r.courses.length ? this.escapeHtml(r.courses.join(', ')) : '—'}</td>
+                    <td class="p-3.5 text-center text-slate-500">${this.escapeHtml(r.latestDate)}</td>
+                    <td class="p-3.5 text-center">
+                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${r.totalPlans > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+                        ${r.totalPlans > 0 ? 'Submitted' : 'Not Started'}
+                      </span>
+                    </td>
+                    <td class="p-3.5 text-right">
+                      ${r.latestPlanId ? `<button type="button" onclick="lessonPlanApp.openAdminPlan('${r.latestPlanId}', 'print')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold cursor-pointer">View Plan</button>` : '<span class="text-slate-400">—</span>'}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          ` : `
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px] font-black">
+                <tr>
+                  <th class="p-3.5">Course Code</th>
+                  <th class="p-3.5">Course Title</th>
+                  <th class="p-3.5">Department</th>
+                  <th class="p-3.5">Faculty</th>
+                  <th class="p-3.5 text-center">Lesson Plans</th>
+                  <th class="p-3.5 text-right">Latest Plan</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${courseRows.length === 0 ? `
+                  <tr><td colspan="6" class="p-8 text-center text-slate-400 font-bold">No lesson plans recorded for courses yet.</td></tr>
+                ` : courseRows.map(c => `
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="p-3.5 font-black text-indigo-900">${this.escapeHtml(c.course_code)}</td>
+                    <td class="p-3.5 font-bold text-slate-900">${this.escapeHtml(c.course_title)}</td>
+                    <td class="p-3.5 font-semibold text-slate-600">${this.escapeHtml(c.department)}</td>
+                    <td class="p-3.5 font-semibold text-slate-700">${this.escapeHtml(Array.from(c.faculty).join(', ') || '—')}</td>
+                    <td class="p-3.5 text-center font-black">${c.plans.length}</td>
+                    <td class="p-3.5 text-right">
+                      <button type="button" onclick="lessonPlanApp.openAdminPlan('${c.plans[0].id}', 'print')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer">
+                        View / Print
+                      </button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
   renderDashboardHtml() {
     return `
       <div class="space-y-5 animate-fadeIn">
@@ -2279,14 +2606,6 @@ class LessonPlanApp {
             <p class="text-xs text-slate-500 font-medium">Stored locally in your browser. Edit, duplicate, export, or print any lesson plan.</p>
           </div>
           <div class="flex items-center gap-2">
-            <button
-              type="button"
-              onclick="lessonPlanApp.loadNormalizationExample()"
-              class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-            >
-              <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
-              <span>Load Normalization Example</span>
-            </button>
             <button
               type="button"
               onclick="lessonPlanApp.createNewPlan()"
