@@ -411,17 +411,8 @@ class LessonPlanApp {
   }
 
   canAccessAdminPanel() {
-    if (!this.authBackendAvailable) return true;
-    if (!this.currentUser) return false;
-    const role = (this.currentUser.role || '').toUpperCase();
-    return (
-      role === 'ADMIN' ||
-      role === 'DIRECTOR' ||
-      role === 'ADMINISTRATOR' ||
-      role === 'DEPARTMENT' ||
-      Boolean(this.currentUser.isMqc) ||
-      Boolean(this.currentUser.isHod)
-    );
+    if (!this.currentUser) return !this.authBackendAvailable;
+    return this.isSuperAdmin();
   }
 
   async fetchServerPlans() {
