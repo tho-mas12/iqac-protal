@@ -1,0 +1,2241 @@
+// 60-Minute Lesson Plan Portal
+// St. Joseph's College (Autonomous), Tiruchirappalli - IQAC
+// Academic Year 2026-2027
+
+const BLOOMS_LEVELS = [
+  'L1 – Remember',
+  'L2 – Understand',
+  'L3 – Apply',
+  'L4 – Analyze',
+  'L5 – Evaluate',
+  'L6 – Create'
+];
+
+const STAGE_DEFINITIONS = [
+  {
+    id: 'motivation',
+    number: 1,
+    title: 'Motivation',
+    timeRange: '0–5 minutes',
+    durationMins: 5,
+    icon: 'sparkles',
+    accent: 'amber',
+    prompt: 'How do you plan to motivate students?',
+    options: {
+      'Real-life Example': [
+        { key: 'situation', label: 'Describe the real-life situation', type: 'textarea', placeholder: 'Describe a relatable real-world scenario...' },
+        { key: 'relevance', label: 'Relevance to the topic', type: 'textarea', placeholder: 'How is this situation connected to today’s topic?' },
+        { key: 'question', label: 'Question to ask students', type: 'textarea', placeholder: 'What question will you ask students to spark curiosity?' },
+        { key: 'expected_response', label: 'Expected student response', type: 'textarea', placeholder: 'What response do you expect from students?' }
+      ],
+      'Trigger Question': [
+        { key: 'question', label: 'Enter the question', type: 'textarea', placeholder: 'Write a thought-provoking trigger question...' },
+        { key: 'expected_response', label: 'Expected response', type: 'textarea', placeholder: 'What answers or ideas do you expect?' },
+        { key: 'follow_up_question', label: 'Follow-up question', type: 'textarea', placeholder: 'Follow-up question to bridge into the lesson...' }
+      ],
+      'Case Study': [
+        { key: 'case_description', label: 'Case description', type: 'textarea', placeholder: 'Briefly describe the mini case study...' },
+        { key: 'problem_highlighted', label: 'Problem to be highlighted', type: 'textarea', placeholder: 'Key issue or dilemma in the case...' },
+        { key: 'discussion_question', label: 'Discussion question', type: 'textarea', placeholder: 'Question to initiate class discussion...' }
+      ],
+      'Video / News Clip': [
+        { key: 'video_source', label: 'Video URL / Upload', type: 'file_or_url', placeholder: 'Paste video/news URL or attach a local file...', accept: 'video/*,.mp4,.webm,.mov' },
+        { key: 'duration', label: 'Duration', type: 'text', placeholder: 'e.g., 3 minutes' },
+        { key: 'observation_question', label: 'Observation question', type: 'textarea', placeholder: 'What should students observe while watching?' }
+      ],
+      'Problem Scenario': [
+        { key: 'problem_statement', label: 'Problem statement', type: 'textarea', placeholder: 'Present a puzzling or practical problem scenario...' },
+        { key: 'clues_provided', label: 'Clues provided', type: 'textarea', placeholder: 'Hints or constraints given to students...' },
+        { key: 'expected_response', label: 'Expected student response', type: 'textarea', placeholder: 'How should students reason about the scenario?' }
+      ],
+      'Brainstorming': [
+        { key: 'theme', label: 'Theme', type: 'text', placeholder: 'Central theme for brainstorming...' },
+        { key: 'guiding_question', label: 'Guiding question', type: 'textarea', placeholder: 'Prompt to generate rapid student ideas...' },
+        { key: 'expected_contributions', label: 'Expected student contributions', type: 'textarea', placeholder: 'Key ideas or keywords expected from students...' }
+      ],
+      'Demonstration': [
+        { key: 'demo_description', label: 'Demonstration description', type: 'textarea', placeholder: 'Describe the quick live or visual demonstration...' },
+        { key: 'materials_required', label: 'Materials / tools required', type: 'text', placeholder: 'e.g., Sample dataset, whiteboard, apparatus...' },
+        { key: 'observation_question', label: 'Observation question', type: 'textarea', placeholder: 'What should students notice during the demo?' }
+      ]
+    }
+  },
+  {
+    id: 'recapitulation',
+    number: 2,
+    title: 'Recapitulation',
+    timeRange: '5–10 minutes',
+    durationMins: 5,
+    icon: 'history',
+    accent: 'sky',
+    prompt: "How will you assess students' previous knowledge?",
+    options: {
+      'Oral Questioning': [
+        { key: 'previous_topic', label: 'Previous topic', type: 'text', placeholder: 'e.g., Relational Database Concepts' },
+        { key: 'num_questions', label: 'Number of questions', type: 'number', placeholder: 'e.g., 2' },
+        { key: 'questions', label: 'Questions', type: 'textarea', placeholder: 'List the oral questions (e.g., Q1: ..., Q2: ...)' },
+        { key: 'expected_answers', label: 'Expected answers', type: 'textarea', placeholder: 'Expected student responses...' }
+      ],
+      'Quiz': [
+        { key: 'question_type', label: 'Question type', type: 'select', choices: ['MCQ', 'True / False', 'Short Answer', 'Fill in the Blanks', 'Mixed'] },
+        { key: 'num_questions', label: 'Number of questions', type: 'number', placeholder: 'e.g., 5' },
+        { key: 'quiz_questions', label: 'Quiz questions', type: 'textarea', placeholder: 'Enter quiz questions and key...' }
+      ],
+      'Concept Mapping': [
+        { key: 'previous_concepts', label: 'Previous concepts', type: 'textarea', placeholder: 'List prior concepts students need to recall...' },
+        { key: 'relationships', label: 'Relationships to be recalled', type: 'textarea', placeholder: 'Connections between prior concepts...' },
+        { key: 'mapping_tool', label: 'Mapping tool', type: 'text', placeholder: 'e.g., Whiteboard / MindMeister / Coggle' }
+      ],
+      'Think-Pair-Share': [
+        { key: 'discussion_question', label: 'Discussion question', type: 'textarea', placeholder: 'Question connecting prior knowledge...' },
+        { key: 'pair_instructions', label: 'Pair activity instructions', type: 'textarea', placeholder: 'Instructions for thinking and pairing (2–3 mins)...' },
+        { key: 'expected_response', label: 'Expected response', type: 'textarea', placeholder: 'Key points pairs should share...' }
+      ],
+      'Previous Lesson Review': [
+        { key: 'previous_topic', label: 'Previous topic', type: 'text', placeholder: 'Title of the previous class topic...' },
+        { key: 'key_concepts', label: 'Key concepts to recall', type: 'textarea', placeholder: 'Core takeaways from the previous lesson...' },
+        { key: 'connection', label: 'Connection with current topic', type: 'textarea', placeholder: 'How previous concepts lead into today’s topic...' }
+      ],
+      'Short Written Test': [
+        { key: 'questions', label: 'Questions', type: 'textarea', placeholder: 'Enter short written test questions...' },
+        { key: 'marks', label: 'Marks', type: 'number', placeholder: 'e.g., 5' },
+        { key: 'completion_time', label: 'Expected completion time', type: 'text', placeholder: 'e.g., 4 minutes' }
+      ]
+    }
+  },
+  {
+    id: 'lecture',
+    number: 3,
+    title: 'Lecture / Concept Explanation',
+    timeRange: '10–25 minutes',
+    durationMins: 15,
+    icon: 'book-open',
+    accent: 'indigo',
+    prompt: 'What teaching strategy will you adopt to explain the concept?',
+    options: {
+      'Interactive Lecture': [
+        { key: 'subtopics', label: 'Subtopics', type: 'textarea', placeholder: 'List subtopics to cover...' },
+        { key: 'guiding_questions', label: 'Guiding questions', type: 'textarea', placeholder: 'Questions to ask mid-lecture...' },
+        { key: 'interaction_points', label: 'Student interaction points', type: 'textarea', placeholder: 'Checkpoints for student participation...' }
+      ],
+      'Explanation with Examples': [
+        { key: 'concepts', label: 'Concepts', type: 'textarea', placeholder: 'Core concepts to explain...' },
+        { key: 'subtopics', label: 'Subtopics', type: 'text', placeholder: 'e.g., 1NF, 2NF and 3NF' },
+        { key: 'examples', label: 'Examples', type: 'textarea', placeholder: 'Concrete examples used to illustrate the concepts...' },
+        { key: 'explanation_sequence', label: 'Explanation sequence', type: 'textarea', placeholder: 'e.g., Need for normalization → Anomalies → Normal Forms' },
+        { key: 'expected_outcome', label: 'Expected learning outcome', type: 'textarea', placeholder: 'What students should be able to explain after this segment...' }
+      ],
+      'Problem-based Teaching': [
+        { key: 'problem_statement', label: 'Problem statement', type: 'textarea', placeholder: 'Central problem driving the explanation...' },
+        { key: 'concepts_required', label: 'Concepts required', type: 'textarea', placeholder: 'Theoretical concepts needed to solve it...' },
+        { key: 'solution_approach', label: 'Solution approach', type: 'textarea', placeholder: 'Step-by-step teaching approach...' }
+      ],
+      'Flipped Classroom': [
+        { key: 'pre_class_material', label: 'Pre-class learning material', type: 'textarea', placeholder: 'Video, reading, or slides shared beforehand...' },
+        { key: 'preparation_task', label: 'Preparation task', type: 'textarea', placeholder: 'Task students completed before class...' },
+        { key: 'classroom_discussion', label: 'Classroom discussion', type: 'textarea', placeholder: 'In-class clarification and deeper discussion plan...' }
+      ],
+      'Discussion-based Teaching': [
+        { key: 'discussion_topic', label: 'Discussion topic', type: 'text', placeholder: 'Topic for guided class discussion...' },
+        { key: 'guiding_questions', label: 'Guiding questions', type: 'textarea', placeholder: 'Sequence of questions to steer discussion...' },
+        { key: 'expected_conclusions', label: 'Expected conclusions', type: 'textarea', placeholder: 'Key concepts students should arrive at...' }
+      ],
+      'Comparative Explanation': [
+        { key: 'concepts_to_compare', label: 'Concepts to compare', type: 'text', placeholder: 'e.g., 2NF vs 3NF vs BCNF' },
+        { key: 'comparison_parameters', label: 'Comparison parameters', type: 'textarea', placeholder: 'Criteria or dimensions for comparison...' },
+        { key: 'examples', label: 'Examples', type: 'textarea', placeholder: 'Side-by-side examples...' }
+      ]
+    }
+  },
+  {
+    id: 'presentation',
+    number: 4,
+    title: 'Presentation / Demonstration',
+    timeRange: '25–35 minutes',
+    durationMins: 10,
+    icon: 'monitor-play',
+    accent: 'violet',
+    prompt: 'What presentation or demonstration resource will you use?',
+    options: {
+      'PPT Presentation': [
+        { key: 'ppt_upload', label: 'PPT upload', type: 'file', placeholder: 'Attach PPT / PPTX / PDF deck...', accept: '.ppt,.pptx,.pdf' },
+        { key: 'num_slides', label: 'Number of slides', type: 'number', placeholder: 'e.g., 12' },
+        { key: 'key_points', label: 'Key points', type: 'textarea', placeholder: 'Summary of key slide points...' }
+      ],
+      'Video Presentation': [
+        { key: 'video_source', label: 'Video URL / Upload', type: 'file_or_url', placeholder: 'Paste video URL or attach file...', accept: 'video/*,.mp4,.webm' },
+        { key: 'duration', label: 'Duration', type: 'text', placeholder: 'e.g., 6 minutes' },
+        { key: 'learning_points', label: 'Learning points', type: 'textarea', placeholder: 'Key takeaways highlighted from the video...' }
+      ],
+      'Live Demonstration': [
+        { key: 'demo_topic', label: 'Demonstration topic', type: 'text', placeholder: 'Topic being demonstrated live...' },
+        { key: 'procedure', label: 'Procedure', type: 'textarea', placeholder: 'Step-by-step procedure...' },
+        { key: 'software_tools', label: 'Software / tools required', type: 'text', placeholder: 'Equipment or software needed...' }
+      ],
+      'Diagram / Flowchart': [
+        { key: 'diagram_upload', label: 'Diagram upload', type: 'file', placeholder: 'Attach diagram or flowchart image/PDF...', accept: 'image/*,.pdf,.svg' },
+        { key: 'concepts_illustrated', label: 'Concepts illustrated', type: 'textarea', placeholder: 'Concepts depicted in the diagram...' },
+        { key: 'explanation_points', label: 'Explanation points', type: 'textarea', placeholder: 'Key walkthrough points for the diagram...' }
+      ],
+      'Simulation': [
+        { key: 'simulation_tool', label: 'Simulation tool', type: 'text', placeholder: 'e.g., PhET, Cisco Packet Tracer, MATLAB...' },
+        { key: 'parameters', label: 'Parameters', type: 'textarea', placeholder: 'Variables/parameters adjusted during simulation...' },
+        { key: 'expected_observations', label: 'Expected observations', type: 'textarea', placeholder: 'What students should observe...' }
+      ],
+      'Software Demonstration': [
+        { key: 'software_name', label: 'Software name', type: 'text', placeholder: 'e.g., MySQL Workbench' },
+        { key: 'demo_topic', label: 'Demonstration', type: 'text', placeholder: 'e.g., Creating Student and Course tables' },
+        { key: 'operations_demonstrated', label: 'Operations demonstrated', type: 'textarea', placeholder: 'Specific operations or commands demonstrated...' },
+        { key: 'expected_output', label: 'Expected output', type: 'textarea', placeholder: 'Expected result and student understanding...' }
+      ],
+      'Charts / Infographics': [
+        { key: 'resource_upload', label: 'Resource upload', type: 'file', placeholder: 'Attach chart or infographic...', accept: 'image/*,.pdf' },
+        { key: 'concepts_highlighted', label: 'Concepts highlighted', type: 'textarea', placeholder: 'Key data or concepts shown...' },
+        { key: 'interpretation_points', label: 'Interpretation points', type: 'textarea', placeholder: 'How to guide students in interpreting the visual...' }
+      ]
+    }
+  },
+  {
+    id: 'activity',
+    number: 5,
+    title: 'Student Activity',
+    timeRange: '35–45 minutes',
+    durationMins: 10,
+    icon: 'users',
+    accent: 'emerald',
+    prompt: 'What learning activity will students perform?',
+    options: {
+      'Individual Problem-solving': [
+        { key: 'problem_statement', label: 'Problem statement', type: 'textarea', placeholder: 'Problem assigned to each student...' },
+        { key: 'instructions', label: 'Instructions', type: 'textarea', placeholder: 'Step-by-step instructions for students...' },
+        { key: 'expected_solution', label: 'Expected solution', type: 'textarea', placeholder: 'Outline of the expected solution...' },
+        { key: 'evaluation_criteria', label: 'Evaluation criteria', type: 'textarea', placeholder: 'How student work will be evaluated...' }
+      ],
+      'Group Discussion': [
+        { key: 'discussion_topic', label: 'Discussion topic', type: 'text', placeholder: 'Topic for small-group discussion...' },
+        { key: 'group_size', label: 'Group size', type: 'number', placeholder: 'e.g., 4' },
+        { key: 'discussion_duration', label: 'Discussion duration', type: 'text', placeholder: 'e.g., 8 minutes' },
+        { key: 'expected_output', label: 'Expected output', type: 'textarea', placeholder: 'Summary points or group presentation...' }
+      ],
+      'Case Study Analysis': [
+        { key: 'case_description', label: 'Case description', type: 'textarea', placeholder: 'Provide the case details...' },
+        { key: 'analysis_questions', label: 'Analysis questions', type: 'textarea', placeholder: 'Questions students must answer...' },
+        { key: 'expected_conclusions', label: 'Expected conclusions', type: 'textarea', placeholder: 'Expected analytical findings...' }
+      ],
+      'Hands-on Exercise': [
+        { key: 'exercise_instructions', label: 'Exercise instructions', type: 'textarea', placeholder: 'Task instructions for hands-on practice...' },
+        { key: 'tools_required', label: 'Tools required', type: 'text', placeholder: 'Software, lab kit, or worksheets...' },
+        { key: 'expected_output', label: 'Expected output', type: 'textarea', placeholder: 'Deliverable or working output expected...' }
+      ],
+      'Peer Learning': [
+        { key: 'topic', label: 'Topic for peer explanation', type: 'text', placeholder: 'Concept students explain to peers...' },
+        { key: 'student_grouping', label: 'Student grouping', type: 'text', placeholder: 'e.g., Pairs or groups of 3' },
+        { key: 'expected_output', label: 'Expected learning output', type: 'textarea', placeholder: 'Mutual understanding and peer feedback...' }
+      ],
+      'Think-Pair-Share': [
+        { key: 'thinking_question', label: 'Individual thinking question', type: 'textarea', placeholder: 'Question for 2 mins of solo thinking...' },
+        { key: 'pair_task', label: 'Pair discussion task', type: 'textarea', placeholder: 'Task for 4 mins of pair discussion...' },
+        { key: 'sharing_instructions', label: 'Sharing instructions', type: 'textarea', placeholder: 'How pairs will share with the class...' }
+      ],
+      'Role Play': [
+        { key: 'scenario', label: 'Scenario', type: 'textarea', placeholder: 'Describe the role-play situation...' },
+        { key: 'roles_assigned', label: 'Roles assigned', type: 'textarea', placeholder: 'List roles and responsibilities...' },
+        { key: 'expected_outcome', label: 'Expected learning outcome', type: 'textarea', placeholder: 'Insights students should gain...' }
+      ],
+      'Project-based Activity': [
+        { key: 'task_description', label: 'Task description', type: 'textarea', placeholder: 'Mini-project task to execute...' },
+        { key: 'deliverables', label: 'Deliverables', type: 'textarea', placeholder: 'Artifacts or outputs to submit...' },
+        { key: 'evaluation_criteria', label: 'Evaluation criteria', type: 'textarea', placeholder: 'Rubric or grading points...' }
+      ]
+    }
+  },
+  {
+    id: 'consolidation',
+    number: 6,
+    title: 'Consolidation',
+    timeRange: '45–50 minutes',
+    durationMins: 5,
+    icon: 'layers',
+    accent: 'teal',
+    prompt: 'How will you reinforce the concepts taught?',
+    options: {
+      'Summary / Recapitulation': [
+        { key: 'key_points', label: 'Key points', type: 'textarea', placeholder: 'Bullet summary of the lesson...' },
+        { key: 'concepts_to_reinforce', label: 'Concepts to reinforce', type: 'textarea', placeholder: 'Core ideas to emphasize before closing...' }
+      ],
+      'Concept Map': [
+        { key: 'main_concept', label: 'Main concept', type: 'text', placeholder: 'e.g., Normalization' },
+        { key: 'related_concepts', label: 'Related concepts', type: 'textarea', placeholder: 'e.g., Data Redundancy, Anomalies, 1NF, 2NF, 3NF' },
+        { key: 'concept_relationships', label: 'Concept relationships / Expected output', type: 'textarea', placeholder: 'How students connect the concepts...' }
+      ],
+      'Question and Answer': [
+        { key: 'questions', label: 'Questions', type: 'textarea', placeholder: 'Consolidation questions...' },
+        { key: 'expected_answers', label: 'Expected answers', type: 'textarea', placeholder: 'Expected student answers...' },
+        { key: 'misconceptions', label: 'Misconceptions to clarify', type: 'textarea', placeholder: 'Common errors or doubts to address...' }
+      ],
+      'One-minute Paper': [
+        { key: 'prompt', label: 'Question / prompt', type: 'textarea', placeholder: 'e.g., Write the single most important takeaway...' },
+        { key: 'expected_reflection', label: 'Expected student reflection', type: 'textarea', placeholder: 'Key points expected in student reflections...' }
+      ],
+      'Exit Ticket': [
+        { key: 'questions', label: 'Questions', type: 'textarea', placeholder: '1–2 quick exit questions...' },
+        { key: 'expected_response', label: 'Expected response', type: 'textarea', placeholder: 'Target response showing mastery...' },
+        { key: 'submission_method', label: 'Submission method', type: 'select', choices: ['Paper Slip', 'Google Form / LMS', 'QR / Poll', 'Oral Exit Check'] }
+      ],
+      'Muddiest Point': [
+        { key: 'question', label: 'Question about the most difficult concept', type: 'textarea', placeholder: 'Prompt asking which concept remains unclear...' },
+        { key: 'clarification_strategy', label: 'Clarification strategy', type: 'textarea', placeholder: 'How you will address unclear points...' }
+      ],
+      'Quick Revision': [
+        { key: 'topics_to_revise', label: 'Topics to revise', type: 'textarea', placeholder: 'Key subtopics for rapid revision...' },
+        { key: 'revision_method', label: 'Revision method', type: 'text', placeholder: 'e.g., Flashcards, rapid-fire Q&A, board summary' }
+      ]
+    }
+  }
+];
+
+const STAGE7_FORMATIVE_OPTIONS = {
+  'Oral Assessment': [
+    { key: 'questions', label: 'Questions', type: 'textarea', placeholder: 'Oral assessment questions...' },
+    { key: 'expected_answers', label: 'Expected answers', type: 'textarea', placeholder: 'Expected student responses...' },
+    { key: 'blooms_level', label: "Bloom's level", type: 'select', choices: BLOOMS_LEVELS }
+  ],
+  'MCQ Quiz': [
+    { key: 'questions', label: 'Questions', type: 'textarea', placeholder: 'Enter MCQ questions...' },
+    { key: 'options', label: 'Options', type: 'textarea', placeholder: 'List answer choices (A, B, C, D)...' },
+    { key: 'correct_answers', label: 'Correct answers', type: 'textarea', placeholder: 'Answer key...' },
+    { key: 'marks', label: 'Marks', type: 'number', placeholder: 'e.g., 10' }
+  ],
+  'Short Answer Test': [
+    { key: 'questions', label: 'Questions', type: 'textarea', placeholder: 'Enter short answer questions...' },
+    { key: 'marks', label: 'Marks', type: 'number', placeholder: 'e.g., 10' },
+    { key: 'expected_answers', label: 'Expected answers', type: 'textarea', placeholder: 'Key points expected in answers...' },
+    { key: 'blooms_level', label: "Bloom's level", type: 'select', choices: BLOOMS_LEVELS }
+  ],
+  'Problem-solving Assessment': [
+    { key: 'problem_statement', label: 'Problem statement', type: 'textarea', placeholder: 'Problem for formative assessment...' },
+    { key: 'blooms_level', label: "Bloom's level", type: 'select', choices: BLOOMS_LEVELS },
+    { key: 'expected_solution', label: 'Expected solution / output', type: 'textarea', placeholder: 'Expected solution...' },
+    { key: 'evaluation_rubric', label: 'Evaluation rubric / criteria', type: 'textarea', placeholder: 'Grading rubric or criteria...' }
+  ],
+  'Practical Assessment': [
+    { key: 'task', label: 'Task', type: 'textarea', placeholder: 'Practical task to perform...' },
+    { key: 'tools_required', label: 'Tools required', type: 'text', placeholder: 'Software or lab tools...' },
+    { key: 'expected_output', label: 'Expected output', type: 'textarea', placeholder: 'Expected practical result...' },
+    { key: 'assessment_criteria', label: 'Assessment criteria', type: 'textarea', placeholder: 'Criteria for grading practical work...' }
+  ],
+  'Case Study Assessment': [
+    { key: 'case_text', label: 'Case', type: 'textarea', placeholder: 'Case scenario for assessment...' },
+    { key: 'analytical_questions', label: 'Analytical questions', type: 'textarea', placeholder: 'Questions requiring analysis...' },
+    { key: 'expected_response', label: 'Expected response', type: 'textarea', placeholder: 'Expected analytical response...' },
+    { key: 'rubric', label: 'Rubric', type: 'textarea', placeholder: 'Evaluation rubric...' }
+  ]
+};
+
+const STAGE7_ASSIGNMENT_OPTIONS = {
+  'Assignment': [
+    { key: 'description', label: 'Assignment description', type: 'textarea', placeholder: 'Describe the post-class assignment...' },
+    { key: 'submission_format', label: 'Submission format', type: 'text', placeholder: 'e.g., Written report / PDF' },
+    { key: 'deadline', label: 'Deadline', type: 'text', placeholder: 'e.g., Next class' },
+    { key: 'evaluation_criteria', label: 'Evaluation criteria', type: 'textarea', placeholder: 'Criteria for grading the assignment...' }
+  ],
+  'Group Assignment': [
+    { key: 'group_task', label: 'Group task', type: 'textarea', placeholder: 'Describe the collaborative assignment...' },
+    { key: 'group_size', label: 'Group size', type: 'number', placeholder: 'e.g., 3' },
+    { key: 'deliverables', label: 'Deliverables', type: 'textarea', placeholder: 'Files, report, or presentation to submit...' },
+    { key: 'assessment_rubric', label: 'Assessment rubric', type: 'textarea', placeholder: 'Rubric for group evaluation...' }
+  ]
+};
+
+const STORAGE_KEY = 'IQAC_LESSON_PLANS_V1';
+
+const DEFAULT_STAGE_DURATIONS = {
+  motivation: 5,
+  recapitulation: 5,
+  lecture: 15,
+  presentation: 10,
+  activity: 10,
+  consolidation: 5,
+  assessment: 10
+};
+
+const ALL_STAGE_ORDER = [
+  { id: 'motivation', number: 1, title: 'Motivation' },
+  { id: 'recapitulation', number: 2, title: 'Recapitulation' },
+  { id: 'lecture', number: 3, title: 'Lecture / Concept Explanation' },
+  { id: 'presentation', number: 4, title: 'Presentation / Demonstration' },
+  { id: 'activity', number: 5, title: 'Student Activity' },
+  { id: 'consolidation', number: 6, title: 'Consolidation' },
+  { id: 'assessment', number: 7, title: 'Assessment / Assignment' }
+];
+
+class LessonPlanApp {
+  constructor() {
+    this.departments = [];
+    this.syllabusCourses = [];
+    this.syllabusByCode = new Map();
+    this.syllabusLoaded = false;
+    this.selectedDept = localStorage.getItem('LP_SELECTED_DEPT') || 'Computer Science';
+    this.plans = this.loadSavedPlans();
+    this.activePlan = this.createDefaultPlan();
+    this.viewMode = 'form'; // 'form' | 'dashboard' | 'print'
+    this.editorLayout = 'focused'; // 'focused' (1 stage at a time) | 'all' (all 7 stages stacked)
+    this.activeStageIndex = 0; // 0..6
+  }
+
+  async init() {
+    await Promise.all([
+      this.loadDepartmentsData(),
+      this.loadSyllabusData()
+    ]);
+    if (!this.activePlan.department_name) {
+      this.activePlan.department_name = this.selectedDept;
+    }
+    this.render();
+  }
+
+  async loadDepartmentsData() {
+    try {
+      const res = await fetch('data/departments_faculty.json');
+      const json = await res.json();
+      this.departments = json.departments || [];
+    } catch (e) {
+      console.warn('Could not load departments_faculty.json, using fallback', e);
+      this.departments = [{ name: 'Computer Science', faculty: [] }];
+    }
+  }
+
+  async loadSyllabusData() {
+    try {
+      const res = await fetch('data/syllabus_master.json');
+      const data = await res.json();
+      this.syllabusCourses = Array.isArray(data) ? data : [];
+      this.syllabusByCode.clear();
+      this.syllabusCourses.forEach(c => {
+        if (c && c.course_code) {
+          this.syllabusByCode.set(c.course_code.toLowerCase().trim(), c);
+        }
+      });
+      this.syllabusLoaded = true;
+    } catch (e) {
+      console.warn('Could not load syllabus_master.json', e);
+      this.syllabusCourses = [];
+      this.syllabusLoaded = false;
+    }
+  }
+
+  findCourseByCode(code) {
+    if (!code) return null;
+    return this.syllabusByCode.get(String(code).toLowerCase().trim()) || null;
+  }
+
+  matchDepartmentName(rawDept) {
+    if (!rawDept) return null;
+    const norm = rawDept.toLowerCase().trim();
+    const exact = this.departments.find(d => d.name.toLowerCase().trim() === norm);
+    if (exact) return exact.name;
+    const partial = this.departments.find(d =>
+      norm.includes(d.name.toLowerCase().trim()) || d.name.toLowerCase().trim().includes(norm)
+    );
+    return partial ? partial.name : null;
+  }
+
+  fetchCourseByCode(codeOverride, showFeedback = true) {
+    const code = (codeOverride !== undefined ? codeOverride : (this.activePlan.course_code || '')).trim();
+    if (!code) {
+      if (showFeedback) this.showToast('Please enter a Course Code first.', 'warning');
+      return false;
+    }
+    const match = this.findCourseByCode(code);
+    if (!match) {
+      if (showFeedback) this.showToast(`Course code "${code}" not found in syllabus master.`, 'warning');
+      return false;
+    }
+
+    this.activePlan.course_code = match.course_code;
+    this.activePlan.course_title = match.course_title || '';
+    const progParts = [match.programme, match.year_class ? `(${match.year_class})` : ''].filter(Boolean);
+    this.activePlan.programme = progParts.join(' ');
+    this.activePlan.semester = match.semester || '';
+    this.activePlan.credits = match.credits || '';
+    this.activePlan.course_hours = match.hours || '';
+    this.activePlan.fetched_cos = Array.isArray(match.cos) ? match.cos : [];
+    this.activePlan.selected_cos = [];
+    this.activePlan.fetched_units = Array.isArray(match.units) ? match.units : [];
+    this.activePlan.selected_unit = '';
+
+    const matchedDept = this.matchDepartmentName(match.offered_by_dept || match.department);
+    if (matchedDept) {
+      this.activePlan.department_name = matchedDept;
+      this.selectedDept = matchedDept;
+      localStorage.setItem('LP_SELECTED_DEPT', matchedDept);
+    }
+
+    this.activePlan.updated_at = new Date().toISOString();
+    this.render();
+    if (showFeedback) {
+      this.showToast(`Fetched ${match.course_code}: ${match.course_title}`, 'success');
+    }
+    return true;
+  }
+
+  getDepartmentCourses(deptName) {
+    if (!this.syllabusCourses || this.syllabusCourses.length === 0) return [];
+    const dLower = (deptName || this.selectedDept || '').toLowerCase().trim();
+    const isBVoc = dLower.includes('voc') || dLower.includes('sd') || dLower.includes('sa');
+    const seen = new Set();
+    const exactList = [];
+    const fuzzyList = [];
+
+    for (const c of this.syllabusCourses) {
+      const code = (c.course_code || '').trim();
+      if (!code || seen.has(code.toLowerCase())) continue;
+      const offDept = (c.offered_by_dept || '').toLowerCase().trim();
+      const ownDept = (c.department || '').toLowerCase().trim();
+
+      if (isBVoc) {
+        if (code.toUpperCase().includes('USS') || offDept.includes('voc') || ownDept.includes('voc')) {
+          seen.add(code.toLowerCase());
+          exactList.push(c);
+        }
+      } else if (dLower) {
+        if (offDept === dLower || ownDept === dLower) {
+          seen.add(code.toLowerCase());
+          exactList.push(c);
+        } else if ((offDept && (offDept.includes(dLower) || dLower.includes(offDept))) ||
+                   (ownDept && (ownDept.includes(dLower) || dLower.includes(ownDept)))) {
+          fuzzyList.push(c);
+        }
+      }
+    }
+
+    const result = exactList.length > 0 ? exactList : fuzzyList;
+    return result.sort((a, b) => (a.course_code || '').localeCompare(b.course_code || ''));
+  }
+
+  onCourseCodeInput(val) {
+    this.activePlan.course_code = val;
+    this.activePlan.updated_at = new Date().toISOString();
+    const match = this.findCourseByCode(val);
+    if (match) {
+      this.fetchCourseByCode(match.course_code, true);
+    }
+  }
+
+  toggleCourseOutcome(coCode, checked) {
+    if (!Array.isArray(this.activePlan.selected_cos)) {
+      this.activePlan.selected_cos = [];
+    }
+    if (checked) {
+      if (!this.activePlan.selected_cos.includes(coCode)) {
+        this.activePlan.selected_cos.push(coCode);
+      }
+    } else {
+      this.activePlan.selected_cos = this.activePlan.selected_cos.filter(c => c !== coCode);
+    }
+    this.activePlan.updated_at = new Date().toISOString();
+    const countEl = document.getElementById('selected-co-count');
+    if (countEl) {
+      countEl.textContent = `${this.activePlan.selected_cos.length} selected`;
+    }
+  }
+
+  onSyllabusUnitSelect(unitIdxStr) {
+    const idx = parseInt(unitIdxStr, 10);
+    const units = this.activePlan.fetched_units || [];
+    if (!Number.isFinite(idx) || !units[idx]) return;
+    const u = units[idx];
+    this.activePlan.selected_unit = u.unit || `Unit ${idx + 1}`;
+    const cleanTitle = (u.title || '').replace(/\s+/g, ' ').trim();
+    const cleanTopics = (u.topics || '').replace(/\s+/g, ' ').trim();
+    this.activePlan.unit_topic = `${u.unit}${cleanTitle ? ' – ' + cleanTitle : ''}${cleanTopics ? ': ' + cleanTopics.slice(0, 140) : ''}`;
+    this.activePlan.updated_at = new Date().toISOString();
+    this.render();
+  }
+
+  loadSavedPlans() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  persistPlans() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.plans));
+    } catch (e) {
+      console.error('Failed to persist plans', e);
+    }
+  }
+
+  createDefaultPlan() {
+    return {
+      id: 'lp_' + Date.now(),
+      department_name: this.selectedDept || 'Computer Science',
+      faculty_name: '',
+      course_code: '',
+      course_title: '',
+      programme: '',
+      unit_topic: '',
+      lesson_date: new Date().toISOString().slice(0, 10),
+      day_order: 'A',
+      hour_slot: 'Hour 1',
+      target_duration: 60,
+      stage_durations: {
+        motivation: '',
+        recapitulation: '',
+        lecture: '',
+        presentation: '',
+        activity: '',
+        consolidation: '',
+        assessment: ''
+      },
+      updated_at: new Date().toISOString(),
+      stages: {
+        motivation: { selection: '', fields: {} },
+        recapitulation: { selection: '', fields: {} },
+        lecture: { selection: '', fields: {} },
+        presentation: { selection: '', fields: {} },
+        activity: { selection: '', fields: {} },
+        consolidation: { selection: '', fields: {} }
+      },
+      assessment: {
+        formative: { selection: '', fields: {} },
+        include_assignment: true,
+        assignment: { selection: 'Assignment', fields: {} }
+      }
+    };
+  }
+
+  createNormalizationExamplePlan() {
+    return {
+      id: 'lp_norm_' + Date.now(),
+      department_name: 'Computer Science',
+      faculty_name: '',
+      course_code: '23UCS51',
+      course_title: 'Database Management Systems',
+      programme: 'III B.Sc. Computer Science',
+      unit_topic: 'Database Normalization (1NF, 2NF, 3NF)',
+      lesson_date: new Date().toISOString().slice(0, 10),
+      day_order: 'B',
+      hour_slot: 'Hour 2',
+      target_duration: 60,
+      stage_durations: { ...DEFAULT_STAGE_DURATIONS },
+      updated_at: new Date().toISOString(),
+      stages: {
+        motivation: {
+          selection: 'Real-life Example',
+          fields: {
+            situation: 'A college stores student details and course enrollments in a single spreadsheet where every time a student enrolls in a new course, their name, address, and phone number are repeated.',
+            relevance: 'Demonstrates data redundancy and update/insertion/deletion anomalies that Normalization solves in relational databases.',
+            question: 'What happens if a student changes their phone number in a sheet with 5 repeated rows, and only 1 row gets updated?',
+            expected_response: 'Students identify data inconsistency, wasted storage, and difficulty updating or deleting records.'
+          }
+        },
+        recapitulation: {
+          selection: 'Oral Questioning',
+          fields: {
+            previous_topic: 'Relational Database Concepts',
+            num_questions: '2',
+            questions: 'Question 1: What is a primary key?\nQuestion 2: What is a foreign key?',
+            expected_answers: 'Students should recall the concepts of keys (unique row identification, referential linkage) and relational tables.'
+          }
+        },
+        lecture: {
+          selection: 'Explanation with Examples',
+          fields: {
+            concepts: 'Normalization, data redundancy and anomalies (insertion, update, deletion anomalies).',
+            subtopics: '1NF, 2NF and 3NF',
+            examples: 'Student-Course relational table decomposed step-by-step from unnormalized form to 3NF.',
+            explanation_sequence: 'Need for normalization → Anomalies → Normal Forms (1NF → 2NF → 3NF).',
+            expected_outcome: 'Students should explain the need for normalization and distinguish between 1NF, 2NF, and 3NF.'
+          }
+        },
+        presentation: {
+          selection: 'Software Demonstration',
+          fields: {
+            software_name: 'MySQL Workbench',
+            demo_topic: 'Creating Student and Course tables',
+            operations_demonstrated: 'Identifying redundancy in a combined table and decomposing it into normalized Student, Course, and Enrollment tables with foreign keys.',
+            expected_output: 'Students understand the relationship between normalized tables and how foreign keys preserve data integrity.'
+          }
+        },
+        activity: {
+          selection: 'Individual Problem-solving',
+          fields: {
+            problem_statement: 'Identify redundancy in a Student-Department table (StudentID, StudentName, DeptID, DeptName, HOD).',
+            instructions: 'Identify the functional dependencies (including transitive dependency) and suggest appropriate table decomposition.',
+            expected_solution: 'Decompose into Student(StudentID, StudentName, DeptID) and Department(DeptID, DeptName, HOD).',
+            evaluation_criteria: 'Correct identification of redundancy, functional dependencies, and suitable decomposition.'
+          }
+        },
+        consolidation: {
+          selection: 'Concept Map',
+          fields: {
+            main_concept: 'Normalization',
+            related_concepts: 'Data Redundancy, Anomalies, 1NF, 2NF and 3NF',
+            concept_relationships: 'Students should establish the relationship among normal forms: eliminating repeating groups (1NF), partial dependencies (2NF), and transitive dependencies (3NF).'
+          }
+        }
+      },
+      assessment: {
+        formative: {
+          selection: 'Problem-solving Assessment',
+          fields: {
+            problem_statement: 'Normalize a given unnormalized relational table into 1NF, 2NF, and 3NF.',
+            blooms_level: 'L3 – Apply',
+            expected_solution: 'Tables correctly decomposed in 1NF, 2NF and 3NF with primary and foreign keys marked.',
+            evaluation_rubric: 'Correct identification of dependencies (40%) and accurate decomposition across normal forms (60%).'
+          }
+        },
+        include_assignment: true,
+        assignment: {
+          selection: 'Assignment',
+          fields: {
+            description: 'Normalize a hospital database (Patients, Doctors, Appointments, Prescriptions, Billing) up to 3NF.',
+            submission_format: 'Written report / PDF',
+            deadline: 'Next class',
+            evaluation_criteria: 'Correctness, schema design, functional dependency justification, and clarity of explanation.'
+          }
+        }
+      }
+    };
+  }
+
+  getCurrentDeptObj() {
+    const deptName = (this.activePlan && this.activePlan.department_name) || this.selectedDept;
+    return this.departments.find(d => d.name === deptName) || this.departments[0] || { name: deptName, faculty: [] };
+  }
+
+  escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const colors = {
+      success: 'bg-emerald-600 text-white shadow-emerald-600/30',
+      info: 'bg-indigo-600 text-white shadow-indigo-600/30',
+      warning: 'bg-amber-500 text-white shadow-amber-500/30',
+      error: 'bg-rose-600 text-white shadow-rose-600/30'
+    };
+    const toast = document.createElement('div');
+    toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg flex items-center gap-2 animate-fadeIn ${colors[type] || colors.info}`;
+    toast.innerHTML = `<span>${this.escapeHtml(message)}</span>`;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transition = 'opacity 0.25s ease';
+      setTimeout(() => toast.remove(), 250);
+    }, 2800);
+  }
+
+  getStageRawDuration(stageId) {
+    if (!this.activePlan.stage_durations) {
+      return DEFAULT_STAGE_DURATIONS[stageId] ?? 0;
+    }
+    const raw = this.activePlan.stage_durations[stageId];
+    return raw === undefined || raw === null ? '' : raw;
+  }
+
+  getStageDuration(stageId) {
+    const raw = this.getStageRawDuration(stageId);
+    const parsed = parseInt(raw, 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  }
+
+  isStageEnabled(stageId) {
+    return this.getStageDuration(stageId) > 0;
+  }
+
+  getStageTimingMap() {
+    let cursor = 0;
+    const map = {};
+    ALL_STAGE_ORDER.forEach(s => {
+      const mins = this.getStageDuration(s.id);
+      if (mins > 0) {
+        const start = cursor;
+        const end = cursor + mins;
+        cursor = end;
+        map[s.id] = {
+          enabled: true,
+          mins,
+          start,
+          end,
+          rangeLabel: `${start}–${end} min`
+        };
+      } else {
+        map[s.id] = {
+          enabled: false,
+          mins: 0,
+          start: cursor,
+          end: cursor,
+          rangeLabel: '0 min (Disabled)'
+        };
+      }
+    });
+    return {
+      map,
+      totalAllocated: cursor,
+      targetDuration: Math.max(1, parseInt(this.activePlan.target_duration, 10) || 60)
+    };
+  }
+
+  getEnabledStageCount() {
+    return ALL_STAGE_ORDER.filter(s => this.isStageEnabled(s.id)).length;
+  }
+
+  isStageFilled(stageId) {
+    if (!this.isStageEnabled(stageId)) return false;
+    if (stageId === 'assessment') {
+      const f = this.activePlan.assessment?.formative;
+      const a = this.activePlan.assessment?.assignment;
+      const fFilled = !!(f && f.selection && Object.values(f.fields || {}).some(v => String(v || '').trim() !== ''));
+      const aFilled = !!(this.activePlan.assessment?.include_assignment && a && a.selection && Object.values(a.fields || {}).some(v => String(v || '').trim() !== ''));
+      return fFilled || aFilled;
+    }
+    const st = this.activePlan.stages[stageId];
+    if (!st || !st.selection) return false;
+    return Object.values(st.fields || {}).some(v => String(v || '').trim() !== '');
+  }
+
+  getCompletionCount() {
+    let count = 0;
+    ALL_STAGE_ORDER.forEach(s => {
+      if (this.isStageFilled(s.id)) count++;
+    });
+    return count;
+  }
+
+  onStageDurationChange(stageId, rawVal, sourceAttr = 'data-timing-input') {
+    if (!this.activePlan.stage_durations) {
+      this.activePlan.stage_durations = { ...DEFAULT_STAGE_DURATIONS };
+    }
+    const otherTotal = ALL_STAGE_ORDER
+      .filter(s => s.id !== stageId)
+      .reduce((sum, s) => sum + this.getStageDuration(s.id), 0);
+    const maxAllowed = Math.max(0, 60 - otherTotal);
+
+    let cleaned = '';
+    let wasCapped = false;
+    if (rawVal !== '') {
+      let parsed = Math.max(0, parseInt(rawVal, 10) || 0);
+      if (parsed > maxAllowed) {
+        parsed = maxAllowed;
+        wasCapped = true;
+      }
+      cleaned = String(parsed);
+    }
+
+    this.activePlan.stage_durations[stageId] = cleaned;
+    this.activePlan.target_duration = 60;
+    this.activePlan.updated_at = new Date().toISOString();
+    this.render();
+
+    if (wasCapped) {
+      this.showToast(`Total class duration cannot exceed 60 minutes (max ${maxAllowed} min available).`, 'warning');
+    }
+
+    const selector = `[${sourceAttr}="${stageId}"]`;
+    const inputEl = document.querySelector(selector);
+    if (inputEl) {
+      inputEl.focus();
+      const len = String(inputEl.value).length;
+      if (typeof inputEl.setSelectionRange === 'function') {
+        try { inputEl.setSelectionRange(len, len); } catch (e) {}
+      }
+    }
+  }
+
+  applyDefaultTimings() {
+    this.activePlan.target_duration = 60;
+    this.activePlan.stage_durations = { ...DEFAULT_STAGE_DURATIONS };
+    this.activePlan.updated_at = new Date().toISOString();
+    this.render();
+    this.showToast('Applied standard 60-minute split (5-5-15-10-10-5-10)', 'info');
+  }
+
+  clearAllTimings() {
+    this.activePlan.stage_durations = {
+      motivation: '',
+      recapitulation: '',
+      lecture: '',
+      presentation: '',
+      activity: '',
+      consolidation: '',
+      assessment: ''
+    };
+    this.activePlan.updated_at = new Date().toISOString();
+    this.render();
+    this.showToast('Cleared all stage timings. Enter minutes to enable stages.', 'warning');
+  }
+
+  // ================= ACTIONS =================
+  setViewMode(mode) {
+    if (mode === 'print') {
+      const { totalAllocated } = this.getStageTimingMap();
+      if (totalAllocated !== 60) {
+        this.showToast(`Total class duration must be exactly 60 minutes before printing (currently ${totalAllocated} min).`, 'error');
+        return;
+      }
+    }
+    this.viewMode = mode;
+    this.render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  setEditorLayout(layout) {
+    this.editorLayout = layout;
+    this.render();
+  }
+
+  setActiveStage(index) {
+    this.activeStageIndex = Math.max(0, Math.min(6, index));
+    this.render();
+  }
+
+  updateMetaField(field, value) {
+    this.activePlan[field] = value;
+    this.activePlan.updated_at = new Date().toISOString();
+    if (field === 'department_name') {
+      this.selectedDept = value;
+      localStorage.setItem('LP_SELECTED_DEPT', value);
+      this.activePlan.faculty_name = '';
+      this.activePlan.course_code = '';
+      this.activePlan.course_title = '';
+      this.activePlan.programme = '';
+      this.activePlan.fetched_cos = [];
+      this.activePlan.selected_cos = [];
+      this.activePlan.fetched_units = [];
+      this.activePlan.selected_unit = '';
+      this.render();
+    }
+  }
+
+  onStageSelectionChange(stageId, selection) {
+    if (!this.activePlan.stages[stageId]) {
+      this.activePlan.stages[stageId] = { selection: '', fields: {} };
+    }
+    this.activePlan.stages[stageId].selection = selection;
+    this.activePlan.updated_at = new Date().toISOString();
+    this.render();
+  }
+
+  onStageFieldChange(stageId, fieldKey, value) {
+    if (!this.activePlan.stages[stageId]) {
+      this.activePlan.stages[stageId] = { selection: '', fields: {} };
+    }
+    if (!this.activePlan.stages[stageId].fields) {
+      this.activePlan.stages[stageId].fields = {};
+    }
+    this.activePlan.stages[stageId].fields[fieldKey] = value;
+    this.activePlan.updated_at = new Date().toISOString();
+    this.updateTimelineIndicators();
+  }
+
+  onStageFileSelected(stageId, fieldKey, inputEl) {
+    const file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    this.onStageFieldChange(stageId, fieldKey, `Uploaded: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`);
+    this.render();
+  }
+
+  onFormativeSelectionChange(selection) {
+    this.activePlan.assessment.formative.selection = selection;
+    this.activePlan.updated_at = new Date().toISOString();
+    this.render();
+  }
+
+  onFormativeFieldChange(fieldKey, value) {
+    this.activePlan.assessment.formative.fields[fieldKey] = value;
+    this.activePlan.updated_at = new Date().toISOString();
+    this.updateTimelineIndicators();
+  }
+
+  toggleAssignmentSection(enabled) {
+    this.activePlan.assessment.include_assignment = enabled;
+    if (enabled && !this.activePlan.assessment.assignment.selection) {
+      this.activePlan.assessment.assignment.selection = 'Assignment';
+    }
+    this.activePlan.updated_at = new Date().toISOString();
+    this.render();
+  }
+
+  onAssignmentSelectionChange(selection) {
+    this.activePlan.assessment.assignment.selection = selection;
+    this.activePlan.updated_at = new Date().toISOString();
+    this.render();
+  }
+
+  onAssignmentFieldChange(fieldKey, value) {
+    this.activePlan.assessment.assignment.fields[fieldKey] = value;
+    this.activePlan.updated_at = new Date().toISOString();
+    this.updateTimelineIndicators();
+  }
+
+  updateTimelineIndicators() {
+    const completed = this.getCompletionCount();
+    const enabledCount = this.getEnabledStageCount();
+    const badge = document.getElementById('completion-progress-badge');
+    if (badge) {
+      badge.textContent = `${completed} / ${enabledCount} Enabled Stages Completed`;
+    }
+  }
+
+  loadNormalizationExample() {
+    this.activePlan = this.createNormalizationExamplePlan();
+    this.selectedDept = this.activePlan.department_name;
+    this.viewMode = 'form';
+    this.render();
+    this.showToast('Loaded Normalization 60-minute Lesson Plan example!', 'info');
+  }
+
+  createNewPlan() {
+    this.activePlan = this.createDefaultPlan();
+    this.activeStageIndex = 0;
+    this.viewMode = 'form';
+    this.render();
+    this.showToast('Started a new blank Lesson Plan', 'info');
+  }
+
+  saveCurrentPlan() {
+    const { totalAllocated } = this.getStageTimingMap();
+    if (totalAllocated !== 60) {
+      this.showToast(`Total class duration must be exactly 60 minutes to save (currently ${totalAllocated} min).`, 'error');
+      return;
+    }
+    this.activePlan.updated_at = new Date().toISOString();
+    const idx = this.plans.findIndex(p => p.id === this.activePlan.id);
+    const clone = JSON.parse(JSON.stringify(this.activePlan));
+    if (idx >= 0) {
+      this.plans[idx] = clone;
+    } else {
+      this.plans.unshift(clone);
+    }
+    this.persistPlans();
+    this.renderHeaderActions();
+    this.showToast('Lesson Plan saved locally!', 'success');
+  }
+
+  editSavedPlan(planId) {
+    const found = this.plans.find(p => p.id === planId);
+    if (!found) return;
+    this.activePlan = JSON.parse(JSON.stringify(found));
+    this.viewMode = 'form';
+    this.activeStageIndex = 0;
+    this.render();
+  }
+
+  duplicateSavedPlan(planId) {
+    const found = this.plans.find(p => p.id === planId);
+    if (!found) return;
+    const copy = JSON.parse(JSON.stringify(found));
+    copy.id = 'lp_' + Date.now();
+    copy.unit_topic = (copy.unit_topic || 'Lesson Plan') + ' (Copy)';
+    copy.updated_at = new Date().toISOString();
+    this.plans.unshift(copy);
+    this.persistPlans();
+    this.render();
+    this.showToast('Lesson Plan duplicated', 'info');
+  }
+
+  deleteSavedPlan(planId) {
+    if (!confirm('Delete this saved Lesson Plan?')) return;
+    this.plans = this.plans.filter(p => p.id !== planId);
+    this.persistPlans();
+    this.render();
+    this.showToast('Lesson Plan deleted', 'warning');
+  }
+
+  exportPlanJson() {
+    const dataStr = JSON.stringify(this.activePlan, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const slug = (this.activePlan.unit_topic || this.activePlan.course_code || 'lesson-plan')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    a.href = url;
+    a.download = `${slug || 'lesson-plan'}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.showToast('Exported Lesson Plan JSON', 'success');
+  }
+
+  // ================= RENDERING =================
+  render() {
+    this.renderHeaderActions();
+    const root = document.getElementById('lesson-plan-root');
+    if (!root) return;
+
+    if (this.viewMode === 'dashboard') {
+      root.innerHTML = this.renderDashboardHtml();
+    } else if (this.viewMode === 'print') {
+      root.innerHTML = this.renderPrintHtml();
+    } else {
+      root.innerHTML = this.renderFormHtml();
+    }
+
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
+  renderHeaderActions() {
+    const el = document.getElementById('header-actions-section');
+    if (!el) return;
+
+    el.innerHTML = `
+      <button
+        type="button"
+        onclick="lessonPlanApp.setViewMode('form')"
+        class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${this.viewMode === 'form' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"
+      >
+        <i data-lucide="file-edit" class="w-3.5 h-3.5"></i>
+        <span>Lesson Builder</span>
+      </button>
+      <button
+        type="button"
+        onclick="lessonPlanApp.setViewMode('dashboard')"
+        class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${this.viewMode === 'dashboard' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"
+      >
+        <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i>
+        <span>Saved Plans (${this.plans.length})</span>
+      </button>
+      <button
+        type="button"
+        onclick="lessonPlanApp.loadNormalizationExample()"
+        class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+        title="Load complete Normalization example across all 7 stages"
+      >
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+        <span class="hidden sm:inline">Load Normalization Example</span>
+        <span class="sm:hidden">Example</span>
+      </button>
+      <button
+        type="button"
+        onclick="lessonPlanApp.setViewMode('print')"
+        class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-sm cursor-pointer"
+      >
+        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Print / PDF</span>
+      </button>
+    `;
+  }
+
+  renderTimingAllocationCard(timingInfo) {
+    const { map, totalAllocated } = timingInfo;
+    const remaining = 60 - totalAllocated;
+    const statusCls = totalAllocated === 0
+      ? 'bg-slate-100 text-slate-600 border-slate-200'
+      : totalAllocated === 60
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        : 'bg-amber-50 text-amber-800 border-amber-200';
+    const statusText = totalAllocated === 0
+      ? 'Enter timings below (must total 60 min)'
+      : totalAllocated === 60
+        ? '60 / 60 min (Valid)'
+        : `${totalAllocated} / 60 min (${remaining} min remaining)`;
+
+    return `
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="timer" class="w-4 h-4 text-indigo-600"></i>
+            <div>
+              <h2 class="text-sm font-black text-slate-900">Class Duration &amp; Stage Timings</h2>
+              <p class="text-[11px] text-slate-500 font-medium">Enter minutes (&gt; 0) for each stage to enable its question. Total must equal 60 min.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="timing-status-badge" class="px-3 py-1 rounded-full text-[11px] font-extrabold border ${statusCls}">
+              ${statusText}
+            </span>
+            <button
+              type="button"
+              onclick="lessonPlanApp.applyDefaultTimings()"
+              class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer transition"
+            >
+              Standard 60-min Split
+            </button>
+            <button
+              type="button"
+              onclick="lessonPlanApp.clearAllTimings()"
+              class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 text-xs font-bold cursor-pointer transition"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-5 divide-y divide-slate-100">
+          <!-- Total class duration header row (auto-calculated from 7 stages) -->
+          <div class="pb-3 flex items-center justify-between gap-4">
+            <span class="text-sm font-black text-slate-900">Total class duration</span>
+            <div class="flex items-center gap-2">
+              <span
+                id="total-class-duration-display"
+                class="px-4 py-1.5 rounded-full text-sm font-black border ${totalAllocated === 60 ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-amber-50 text-amber-800 border-amber-300'}"
+              >
+                ${totalAllocated} min
+              </span>
+            </div>
+          </div>
+
+          <!-- 7 Stage Rows -->
+          ${ALL_STAGE_ORDER.map((st, idx) => {
+            const rawVal = this.getStageRawDuration(st.id);
+            const info = map[st.id];
+            const stageMax = Math.max(0, 60 - (totalAllocated - info.mins));
+            return `
+              <div class="py-2.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-6 h-6 rounded-full text-[11px] font-black flex items-center justify-center shrink-0 ${info.enabled ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-500'}">
+                    ${st.number}
+                  </span>
+                  <span class="text-xs sm:text-sm font-bold ${info.enabled ? 'text-slate-900' : 'text-slate-400'} truncate">
+                    ${this.escapeHtml(st.title)}
+                  </span>
+                  <span class="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-extrabold ${info.enabled ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-400 border border-slate-200'}">
+                    ${this.escapeHtml(info.rangeLabel)}
+                  </span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onclick="${this.editorLayout === 'focused' ? `lessonPlanApp.setActiveStage(${idx})` : `document.getElementById('stage-card-${st.id}')?.scrollIntoView({behavior:'smooth', block:'start'})`}"
+                    class="w-7 h-7 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer transition"
+                    title="Jump to ${this.escapeHtml(st.title)}"
+                  >
+                    <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <input
+                    type="number"
+                    min="0"
+                    max="${stageMax}"
+                    placeholder="0"
+                    data-timing-input="${st.id}"
+                    value="${this.escapeHtml(rawVal)}"
+                    oninput="lessonPlanApp.onStageDurationChange('${st.id}', this.value, 'data-timing-input')"
+                    class="w-20 text-center text-xs sm:text-sm font-bold px-3 py-1.5 rounded-full border ${info.enabled ? 'border-indigo-300 bg-white text-slate-900' : 'border-slate-200 bg-slate-50 text-slate-400'} focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  renderFormHtml() {
+    const plan = this.activePlan;
+    const deptObj = this.getCurrentDeptObj();
+    const facultyList = deptObj.faculty || [];
+    const deptCourses = this.getDepartmentCourses(plan.department_name);
+    const completedCount = this.getCompletionCount();
+    const enabledCount = this.getEnabledStageCount();
+    const timingInfo = this.getStageTimingMap();
+
+    const timelinePills = ALL_STAGE_ORDER.map((st, idx) => {
+      const info = timingInfo.map[st.id];
+      const filled = this.isStageFilled(st.id);
+      const isActive = this.editorLayout === 'focused' && this.activeStageIndex === idx;
+      return `
+        <button
+          type="button"
+          onclick="${this.editorLayout === 'focused' ? `lessonPlanApp.setActiveStage(${idx})` : `document.getElementById('stage-card-${st.id}')?.scrollIntoView({behavior:'smooth', block:'start'})`}"
+          class="flex items-center gap-2 px-3 py-2 rounded-xl border text-left transition shrink-0 cursor-pointer ${
+            isActive
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/20'
+              : !info.enabled
+                ? 'bg-slate-50 text-slate-400 border-slate-200 opacity-75 hover:opacity-100'
+                : filled
+                  ? 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:bg-slate-50'
+          }"
+        >
+          <span class="w-5 h-5 rounded-full text-[11px] font-black flex items-center justify-center shrink-0 ${
+            isActive ? 'bg-white/20 text-white' : !info.enabled ? 'bg-slate-200 text-slate-500' : filled ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-700'
+          }">
+            ${filled && !isActive ? '✓' : st.number}
+          </span>
+          <div class="leading-tight">
+            <div class="text-[11px] font-extrabold whitespace-nowrap">${this.escapeHtml(st.title)}</div>
+            <div class="text-[10px] font-semibold ${isActive ? 'text-indigo-100' : 'text-slate-400'}">${this.escapeHtml(info.rangeLabel)}</div>
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    let stageCardsHtml = '';
+    if (this.editorLayout === 'focused') {
+      if (this.activeStageIndex < 6) {
+        stageCardsHtml = this.renderStandardStageCard(STAGE_DEFINITIONS[this.activeStageIndex]);
+      } else {
+        stageCardsHtml = this.renderStage7Card();
+      }
+      stageCardsHtml += `
+        <div class="flex items-center justify-between pt-2">
+          <button
+            type="button"
+            onclick="lessonPlanApp.setActiveStage(${this.activeStageIndex - 1})"
+            ${this.activeStageIndex === 0 ? 'disabled' : ''}
+            class="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+          >
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Previous Stage</span>
+          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="lessonPlanApp.saveCurrentPlan()"
+              class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white flex items-center gap-1.5 cursor-pointer"
+            >
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>Save Draft</span>
+            </button>
+            ${this.activeStageIndex < 6 ? `
+              <button
+                type="button"
+                onclick="lessonPlanApp.setActiveStage(${this.activeStageIndex + 1})"
+                class="px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5 shadow-sm cursor-pointer"
+              >
+                <span>Next Stage</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            ` : `
+              <button
+                type="button"
+                onclick="lessonPlanApp.setViewMode('print')"
+                class="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 shadow-sm cursor-pointer"
+              >
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Preview &amp; Print</span>
+              </button>
+            `}
+          </div>
+        </div>
+      `;
+    } else {
+      stageCardsHtml = STAGE_DEFINITIONS.map(st => this.renderStandardStageCard(st)).join('') + this.renderStage7Card();
+    }
+
+    return `
+      <div class="space-y-5 animate-fadeIn">
+        <!-- Institutional Banner + Session Metadata -->
+        <div class="bg-gradient-to-r from-blue-900 to-indigo-900 text-white rounded-2xl p-5 sm:p-6 shadow-md">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/15">
+            <div class="space-y-1">
+              <div class="text-[11px] uppercase tracking-widest font-bold text-indigo-200">Internal Quality Assurance Cell (IQAC)</div>
+              <div class="text-lg sm:text-2xl font-black tracking-tight">St. Joseph’s College (Autonomous), Tiruchirappalli</div>
+              <div class="text-xs sm:text-sm font-extrabold text-amber-300 tracking-wide">
+                60-MINUTE LESSON PLAN BUILDER – ACADEMIC YEAR 2026–2027
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="completion-progress-badge" class="px-3 py-1.5 rounded-xl bg-white/15 border border-white/20 text-xs font-extrabold text-white">
+                ${completedCount} / ${enabledCount} Enabled Stages Completed
+              </span>
+              <button
+                type="button"
+                onclick="lessonPlanApp.saveCurrentPlan()"
+                class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer transition"
+              >
+                <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                <span>Save Plan</span>
+              </button>
+              <button
+                type="button"
+                onclick="lessonPlanApp.exportPlanJson()"
+                class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+                title="Export Lesson Plan as JSON"
+              >
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>JSON</span>
+              </button>
+              <button
+                type="button"
+                onclick="lessonPlanApp.createNewPlan()"
+                class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+              >
+                <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
+                <span>New</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Course & Lesson Header Fields -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 text-slate-900">
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Department</label>
+              <select
+                onchange="lessonPlanApp.updateMetaField('department_name', this.value)"
+                class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+              >
+                ${this.departments.map(d => `<option value="${this.escapeHtml(d.name)}" ${d.name === plan.department_name ? 'selected' : ''}>${this.escapeHtml(d.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Faculty Name</label>
+              <select
+                onchange="lessonPlanApp.updateMetaField('faculty_name', this.value)"
+                class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+              >
+                <option value="">-- Select Faculty --</option>
+                ${facultyList.map(f => {
+                  const name = typeof f === 'string' ? f : f.name;
+                  return `<option value="${this.escapeHtml(name)}" ${name === plan.faculty_name ? 'selected' : ''}>${this.escapeHtml(name)}</option>`;
+                }).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">
+                Course Code <span class="text-amber-300">(${deptCourses.length} in Dept)</span>
+              </label>
+              ${deptCourses.length > 0 ? `
+                <select
+                  id="lp-course-code-select"
+                  onchange="if(this.value) lessonPlanApp.fetchCourseByCode(this.value, true);"
+                  class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+                >
+                  <option value="">-- Select Course Code (${deptCourses.length}) --</option>
+                  ${deptCourses.map(c => `
+                    <option value="${this.escapeHtml(c.course_code)}" ${c.course_code === plan.course_code ? 'selected' : ''}>
+                      ${this.escapeHtml(c.course_code)} — ${this.escapeHtml(c.course_title)}
+                    </option>
+                  `).join('')}
+                </select>
+              ` : `
+                <div class="flex gap-1.5">
+                  <input
+                    id="lp-course-code-input"
+                    type="text"
+                    list="lp-course-code-list"
+                    value="${this.escapeHtml(plan.course_code)}"
+                    oninput="lessonPlanApp.onCourseCodeInput(this.value)"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault(); lessonPlanApp.fetchCourseByCode(this.value, true);}"
+                    placeholder="e.g., 25UBC13CC01"
+                    class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+                  />
+                  <button
+                    type="button"
+                    onclick="lessonPlanApp.fetchCourseByCode(document.getElementById('lp-course-code-input')?.value, true)"
+                    class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-black shrink-0 cursor-pointer transition"
+                  >
+                    Fetch
+                  </button>
+                </div>
+                <datalist id="lp-course-code-list">
+                  ${(this.syllabusCourses || []).map(c => `<option value="${this.escapeHtml(c.course_code)}">${this.escapeHtml(c.course_title)}</option>`).join('')}
+                </datalist>
+              `}
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Course Title</label>
+              <input
+                type="text"
+                value="${this.escapeHtml(plan.course_title)}"
+                oninput="lessonPlanApp.updateMetaField('course_title', this.value)"
+                placeholder="e.g., Database Management Systems"
+                class="w-full text-xs px-3 py-2 rounded-xl bg-white font-semibold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+              />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Programme / Class</label>
+              <input
+                type="text"
+                value="${this.escapeHtml(plan.programme)}"
+                oninput="lessonPlanApp.updateMetaField('programme', this.value)"
+                placeholder="e.g., III B.Sc. Computer Science"
+                class="w-full text-xs px-3 py-2 rounded-xl bg-white font-semibold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+              />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Lesson Topic / Unit Subtopic</label>
+              <input
+                type="text"
+                value="${this.escapeHtml(plan.unit_topic)}"
+                oninput="lessonPlanApp.updateMetaField('unit_topic', this.value)"
+                placeholder="e.g., Database Normalization (1NF, 2NF, 3NF)"
+                class="w-full text-xs px-3 py-2 rounded-xl bg-white font-semibold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+              />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Date</label>
+                <input
+                  type="date"
+                  value="${this.escapeHtml(plan.lesson_date)}"
+                  oninput="lessonPlanApp.updateMetaField('lesson_date', this.value)"
+                  class="w-full text-xs px-2 py-2 rounded-xl bg-white font-semibold border border-indigo-200 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Day Order</label>
+                <select
+                  id="lp-day-order-select"
+                  onchange="lessonPlanApp.updateMetaField('day_order', this.value)"
+                  class="w-full text-xs px-2 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none"
+                >
+                  ${['A', 'B', 'C', 'D', 'E', 'F'].map(d => `<option value="${d}" ${(plan.day_order || 'A') === d ? 'selected' : ''}>${d}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Hour</label>
+                <select
+                  onchange="lessonPlanApp.updateMetaField('hour_slot', this.value)"
+                  class="w-full text-xs px-2 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none"
+                >
+                  ${['Hour 1', 'Hour 2', 'Hour 3', 'Hour 4', 'Hour 5'].map(h => `<option value="${h}" ${plan.hour_slot === h ? 'selected' : ''}>${h}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          ${(plan.fetched_units && plan.fetched_units.length) || (plan.fetched_cos && plan.fetched_cos.length) ? `
+            <div class="mt-4 pt-3.5 border-t border-white/15 grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+              ${plan.fetched_units && plan.fetched_units.length ? `
+                <div class="bg-white/10 rounded-xl p-3 border border-white/15 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-300">Syllabus Unit Picker</span>
+                    <span class="text-[10px] font-bold text-indigo-100">${this.escapeHtml(plan.semester || '')}${plan.credits ? ' • ' + this.escapeHtml(plan.credits) + ' Credits' : ''}${plan.course_hours ? ' • ' + this.escapeHtml(plan.course_hours) + ' Hrs/Wk' : ''}</span>
+                  </div>
+                  <select
+                    onchange="lessonPlanApp.onSyllabusUnitSelect(this.value)"
+                    class="w-full text-xs px-2.5 py-1.5 rounded-lg bg-white text-slate-900 font-bold focus:outline-none"
+                  >
+                    <option value="">-- Pick a Syllabus Unit to fill Lesson Topic --</option>
+                    ${plan.fetched_units.map((u, idx) => `
+                      <option value="${idx}" ${plan.selected_unit === u.unit ? 'selected' : ''}>
+                        ${this.escapeHtml(u.unit || `Unit ${idx + 1}`)}: ${this.escapeHtml((u.title || u.topics || '').replace(/\s+/g, ' ').trim().slice(0, 75))}
+                      </option>
+                    `).join('')}
+                  </select>
+                </div>
+              ` : ''}
+              ${plan.fetched_cos && plan.fetched_cos.length ? `
+                <div class="bg-white/10 rounded-xl p-3 border border-white/15 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-black uppercase tracking-wider text-emerald-300">Course Outcomes (COs) — Select Applicable</span>
+                    <span id="selected-co-count" class="text-[10px] font-extrabold text-amber-200">
+                      ${(plan.selected_cos || []).length} selected
+                    </span>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-1">
+                    ${plan.fetched_cos.map(co => {
+                      const isChecked = (plan.selected_cos || []).includes(co.code);
+                      return `
+                        <label class="flex items-start gap-2 p-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer transition">
+                          <input
+                            type="checkbox"
+                            data-co-checkbox="${this.escapeHtml(co.code)}"
+                            ${isChecked ? 'checked' : ''}
+                            onchange="lessonPlanApp.toggleCourseOutcome('${this.escapeHtml(co.code)}', this.checked)"
+                            class="mt-0.5 w-3.5 h-3.5 rounded text-emerald-400 focus:ring-emerald-400 cursor-pointer shrink-0"
+                          />
+                          <div class="leading-snug min-w-0">
+                            <div class="text-[11px] font-black text-white">
+                              ${this.escapeHtml(co.code)}${co.k_level ? ` <span class="text-emerald-300 font-bold">(${this.escapeHtml(co.k_level)})</span>` : ''}
+                            </div>
+                            <div class="text-[10px] text-indigo-100 line-clamp-2" title="${this.escapeHtml(co.outcome || '')}">
+                              ${this.escapeHtml(co.outcome || '')}
+                            </div>
+                          </div>
+                        </label>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- Class Duration & Stage Timing Allocation -->
+        ${this.renderTimingAllocationCard(timingInfo)}
+
+        <!-- 60-Minute Timeline Bar + Layout Switcher -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="clock" class="w-4 h-4 text-indigo-600"></i>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">60-Minute Lesson Flow</span>
+            </div>
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+              <button
+                type="button"
+                onclick="lessonPlanApp.setEditorLayout('focused')"
+                class="px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${this.editorLayout === 'focused' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'}"
+              >
+                Step-by-Step
+              </button>
+              <button
+                type="button"
+                onclick="lessonPlanApp.setEditorLayout('all')"
+                class="px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${this.editorLayout === 'all' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'}"
+              >
+                View All 7 Stages
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${timelinePills}
+          </div>
+        </div>
+
+        <!-- Stage Cards -->
+        <div class="space-y-5">
+          ${stageCardsHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  renderFieldInput(field, value, onInputExpr, onFileExpr) {
+    const safeVal = this.escapeHtml(value || '');
+    const baseInputCls = 'w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition';
+
+    if (field.type === 'textarea') {
+      return `
+        <textarea
+          rows="3"
+          oninput="${onInputExpr}"
+          placeholder="${this.escapeHtml(field.placeholder || '')}"
+          class="${baseInputCls} resize-y"
+        >${safeVal}</textarea>
+      `;
+    }
+    if (field.type === 'number') {
+      return `
+        <input
+          type="number"
+          min="1"
+          value="${safeVal}"
+          oninput="${onInputExpr}"
+          placeholder="${this.escapeHtml(field.placeholder || '')}"
+          class="${baseInputCls}"
+        />
+      `;
+    }
+    if (field.type === 'select') {
+      return `
+        <select
+          onchange="${onInputExpr}"
+          class="${baseInputCls} font-semibold"
+        >
+          <option value="">-- Select --</option>
+          ${(field.choices || []).map(ch => `<option value="${this.escapeHtml(ch)}" ${value === ch ? 'selected' : ''}>${this.escapeHtml(ch)}</option>`).join('')}
+        </select>
+      `;
+    }
+    if (field.type === 'file_or_url' || field.type === 'file') {
+      return `
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            value="${safeVal}"
+            oninput="${onInputExpr}"
+            placeholder="${this.escapeHtml(field.placeholder || '')}"
+            class="${baseInputCls} flex-1"
+          />
+          <label class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Attach File</span>
+            <input type="file" accept="${this.escapeHtml(field.accept || '*/*')}" onchange="${onFileExpr}" class="hidden" />
+          </label>
+        </div>
+      `;
+    }
+    return `
+      <input
+        type="text"
+        value="${safeVal}"
+        oninput="${onInputExpr}"
+        placeholder="${this.escapeHtml(field.placeholder || '')}"
+        class="${baseInputCls}"
+      />
+    `;
+  }
+
+  renderStandardStageCard(stage) {
+    const stageState = this.activePlan.stages[stage.id] || { selection: '', fields: {} };
+    const selectedOption = stageState.selection || '';
+    const fieldDefs = selectedOption ? (stage.options[selectedOption] || []) : [];
+    const timingInfo = this.getStageTimingMap();
+    const tInfo = timingInfo.map[stage.id];
+    const enabled = tInfo.enabled;
+    const rawDuration = this.getStageRawDuration(stage.id);
+
+    const badgeColors = {
+      amber: 'bg-amber-100 text-amber-800 border-amber-200',
+      sky: 'bg-sky-100 text-sky-800 border-sky-200',
+      indigo: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+      violet: 'bg-violet-100 text-violet-800 border-violet-200',
+      emerald: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      teal: 'bg-teal-100 text-teal-800 border-teal-200'
+    };
+
+    return `
+      <section id="stage-card-${stage.id}" class="bg-white rounded-2xl border ${enabled ? 'border-slate-200' : 'border-slate-200 opacity-90'} shadow-xs overflow-hidden">
+        <!-- Stage Header -->
+        <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl ${enabled ? 'bg-indigo-900 text-white' : 'bg-slate-300 text-slate-600'} font-black text-sm flex items-center justify-center shadow-xs shrink-0">
+              ${stage.number}
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">${this.escapeHtml(stage.title)}</h2>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${enabled ? (badgeColors[stage.accent] || badgeColors.indigo) : 'bg-slate-100 text-slate-500 border-slate-300'}">
+                  ${enabled ? `${this.escapeHtml(tInfo.rangeLabel)} (${tInfo.mins} min)` : 'Disabled (0 min)'}
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 font-medium">${this.escapeHtml(stage.prompt)}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            ${selectedOption && enabled ? `
+              <span class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
+                ${this.escapeHtml(selectedOption)}
+              </span>
+            ` : ''}
+            <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-full px-2.5 py-1">
+              <span class="text-[10px] font-bold uppercase text-slate-400">Min:</span>
+              <input
+                type="number"
+                min="0"
+                placeholder="0"
+                data-card-timing-input="${stage.id}"
+                value="${this.escapeHtml(rawDuration)}"
+                oninput="lessonPlanApp.onStageDurationChange('${stage.id}', this.value, 'data-card-timing-input')"
+                class="w-12 text-center text-xs font-extrabold text-slate-800 focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage Body -->
+        <div class="p-5 space-y-5">
+          ${!enabled ? `
+            <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-2.5">
+                <i data-lucide="lock" class="w-4 h-4 text-amber-600 mt-0.5 shrink-0"></i>
+                <div>
+                  <div class="text-xs font-extrabold text-amber-900">Stage Disabled — Timing Required</div>
+                  <div class="text-xs text-amber-800">Enter a duration (&gt; 0 minutes) in the timing box above to enable "${this.escapeHtml(stage.prompt)}".</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onclick="lessonPlanApp.onStageDurationChange('${stage.id}', '${DEFAULT_STAGE_DURATIONS[stage.id]}', 'data-card-timing-input')"
+                class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 cursor-pointer transition"
+              >
+                Enable (${DEFAULT_STAGE_DURATIONS[stage.id]} min)
+              </button>
+            </div>
+          ` : ''}
+
+          <!-- Initial Dropdown Field -->
+          <div class="${!enabled ? 'opacity-50 pointer-events-none select-none' : ''}">
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
+              ${this.escapeHtml(stage.prompt)} <span class="text-rose-500">*</span>
+            </label>
+            <select
+              ${!enabled ? 'disabled' : ''}
+              onchange="lessonPlanApp.onStageSelectionChange('${stage.id}', this.value)"
+              class="w-full sm:max-w-md text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
+            >
+              <option value="">-- Select one strategy --</option>
+              ${Object.keys(stage.options).map(opt => `
+                <option value="${this.escapeHtml(opt)}" ${selectedOption === opt ? 'selected' : ''}>
+                  ${this.escapeHtml(opt)}
+                </option>
+              `).join('')}
+            </select>
+          </div>
+
+          <!-- Dynamic Additional Fields -->
+          ${enabled ? (selectedOption ? `
+            <div class="bg-slate-50/70 rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4 animate-fadeIn">
+              <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-indigo-800">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                <span>Details for ${this.escapeHtml(selectedOption)}</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${fieldDefs.map(f => `
+                  <div class="${f.type === 'textarea' || f.type === 'file_or_url' || f.type === 'file' ? 'md:col-span-2' : ''}">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                      ${this.escapeHtml(f.label)}
+                    </label>
+                    ${this.renderFieldInput(
+                      f,
+                      (stageState.fields && stageState.fields[f.key]) || '',
+                      `lessonPlanApp.onStageFieldChange('${stage.id}', '${f.key}', this.value)`,
+                      `lessonPlanApp.onStageFileSelected('${stage.id}', '${f.key}', this)`
+                    )}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : `
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 p-6 text-center text-xs font-semibold text-slate-400">
+              Select an option from the dropdown above to display the corresponding lesson plan fields.
+            </div>
+          `) : ''}
+        </div>
+      </section>
+    `;
+  }
+
+  renderStage7Card() {
+    const asst = this.activePlan.assessment;
+    const fState = asst.formative || { selection: '', fields: {} };
+    const aState = asst.assignment || { selection: 'Assignment', fields: {} };
+    const fFields = fState.selection ? (STAGE7_FORMATIVE_OPTIONS[fState.selection] || []) : [];
+    const aFields = aState.selection ? (STAGE7_ASSIGNMENT_OPTIONS[aState.selection] || []) : [];
+    const timingInfo = this.getStageTimingMap();
+    const tInfo = timingInfo.map.assessment;
+    const enabled = tInfo.enabled;
+    const rawDuration = this.getStageRawDuration('assessment');
+
+    return `
+      <section id="stage-card-assessment" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl ${enabled ? 'bg-indigo-900 text-white' : 'bg-slate-300 text-slate-600'} font-black text-sm flex items-center justify-center shadow-xs shrink-0">
+              7
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Assessment / Assignment</h2>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${enabled ? 'bg-rose-100 text-rose-800 border-rose-200' : 'bg-slate-100 text-slate-500 border-slate-300'}">
+                  ${enabled ? `${this.escapeHtml(tInfo.rangeLabel)} (${tInfo.mins} min)` : 'Disabled (0 min)'}
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 font-medium">
+                Separate Formative Assessment (in-class check) and Follow-up Assignment (post-class extension).
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-full px-2.5 py-1">
+            <span class="text-[10px] font-bold uppercase text-slate-400">Min:</span>
+            <input
+              type="number"
+              min="0"
+              placeholder="0"
+              data-card-timing-input="assessment"
+              value="${this.escapeHtml(rawDuration)}"
+              oninput="lessonPlanApp.onStageDurationChange('assessment', this.value, 'data-card-timing-input')"
+              class="w-12 text-center text-xs font-extrabold text-slate-800 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        ${!enabled ? `
+          <div class="p-5 pb-0">
+            <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-2.5">
+                <i data-lucide="lock" class="w-4 h-4 text-amber-600 mt-0.5 shrink-0"></i>
+                <div>
+                  <div class="text-xs font-extrabold text-amber-900">Stage Disabled — Timing Required</div>
+                  <div class="text-xs text-amber-800">Enter a duration (&gt; 0 minutes) in the timing box above to enable Assessment &amp; Assignment.</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onclick="lessonPlanApp.onStageDurationChange('assessment', '${DEFAULT_STAGE_DURATIONS.assessment}', 'data-card-timing-input')"
+                class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 cursor-pointer transition"
+              >
+                Enable (${DEFAULT_STAGE_DURATIONS.assessment} min)
+              </button>
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="p-5 grid grid-cols-1 lg:grid-cols-2 gap-6 ${!enabled ? 'opacity-50 pointer-events-none select-none' : ''}">
+          <!-- 7A. Formative Assessment -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <span class="text-[10px] font-black uppercase tracking-wider text-indigo-600">Part 7A • In-Class</span>
+                <h3 class="text-sm font-extrabold text-slate-900">Formative Assessment Activity</h3>
+              </div>
+              <i data-lucide="clipboard-check" class="w-5 h-5 text-indigo-600"></i>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1.5">
+                What assessment activity will you conduct? <span class="text-rose-500">*</span>
+              </label>
+              <select
+                ${!enabled ? 'disabled' : ''}
+                onchange="lessonPlanApp.onFormativeSelectionChange(this.value)"
+                class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer disabled:bg-slate-100"
+              >
+                <option value="">-- Select assessment activity --</option>
+                ${Object.keys(STAGE7_FORMATIVE_OPTIONS).map(opt => `
+                  <option value="${this.escapeHtml(opt)}" ${fState.selection === opt ? 'selected' : ''}>
+                    ${this.escapeHtml(opt)}
+                  </option>
+                `).join('')}
+              </select>
+            </div>
+
+            ${enabled && fState.selection ? `
+              <div class="space-y-3.5 pt-1 animate-fadeIn">
+                ${fFields.map(f => `
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">${this.escapeHtml(f.label)}</label>
+                    ${this.renderFieldInput(
+                      f,
+                      (fState.fields && fState.fields[f.key]) || '',
+                      `lessonPlanApp.onFormativeFieldChange('${f.key}', this.value)`,
+                      ''
+                    )}
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="rounded-xl border border-dashed border-slate-300 bg-white/70 p-5 text-center text-xs font-semibold text-slate-400">
+                Choose a formative assessment type to configure questions, Bloom's level, and rubric.
+              </div>
+            `}
+          </div>
+
+          <!-- 7B. Post-Class Assignment -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <span class="text-[10px] font-black uppercase tracking-wider text-emerald-700">Part 7B • Post-Class</span>
+                <h3 class="text-sm font-extrabold text-slate-900">Assignment</h3>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  ${asst.include_assignment ? 'checked' : ''}
+                  onchange="lessonPlanApp.toggleAssignmentSection(this.checked)"
+                  class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                />
+                <span>Include Assignment</span>
+              </label>
+            </div>
+
+            ${asst.include_assignment ? `
+              <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1.5">
+                  Assignment Type
+                </label>
+                <select
+                  onchange="lessonPlanApp.onAssignmentSelectionChange(this.value)"
+                  class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer"
+                >
+                  ${Object.keys(STAGE7_ASSIGNMENT_OPTIONS).map(opt => `
+                    <option value="${this.escapeHtml(opt)}" ${aState.selection === opt ? 'selected' : ''}>
+                      ${this.escapeHtml(opt)}
+                    </option>
+                  `).join('')}
+                </select>
+              </div>
+
+              <div class="space-y-3.5 pt-1 animate-fadeIn">
+                ${aFields.map(f => `
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">${this.escapeHtml(f.label)}</label>
+                    ${this.renderFieldInput(
+                      f,
+                      (aState.fields && aState.fields[f.key]) || '',
+                      `lessonPlanApp.onAssignmentFieldChange('${f.key}', this.value)`,
+                      ''
+                    )}
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="rounded-xl border border-dashed border-slate-300 bg-white/70 p-6 text-center text-xs font-semibold text-slate-400">
+                Post-class assignment is disabled for this session. Toggle "Include Assignment" above to add one.
+              </div>
+            `}
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  renderDashboardHtml() {
+    return `
+      <div class="space-y-5 animate-fadeIn">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-black text-slate-900">Saved Lesson Plans</h2>
+            <p class="text-xs text-slate-500 font-medium">Stored locally in your browser. Edit, duplicate, export, or print any lesson plan.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="lessonPlanApp.loadNormalizationExample()"
+              class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
+              <span>Load Normalization Example</span>
+            </button>
+            <button
+              type="button"
+              onclick="lessonPlanApp.createNewPlan()"
+              class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
+            >
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Create New Lesson Plan</span>
+            </button>
+          </div>
+        </div>
+
+        ${this.plans.length === 0 ? `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+              <i data-lucide="book-open-check" class="w-6 h-6"></i>
+            </div>
+            <div class="text-sm font-extrabold text-slate-800">No saved lesson plans yet</div>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">
+              Build a lesson plan in the Lesson Builder and click <strong>Save Plan</strong>, or load the Normalization example to explore all 7 stages.
+            </p>
+          </div>
+        ` : `
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${this.plans.map(p => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-4">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 text-[11px] font-black">
+                      ${this.escapeHtml(p.course_code || 'NO CODE')}
+                    </span>
+                    <span class="text-[11px] font-semibold text-slate-400">
+                      ${this.escapeHtml(p.lesson_date || '')} • ${this.escapeHtml(p.hour_slot || '')}
+                    </span>
+                  </div>
+                  <h3 class="text-sm font-extrabold text-slate-900 line-clamp-2">
+                    ${this.escapeHtml(p.unit_topic || 'Untitled Lesson Topic')}
+                  </h3>
+                  <div class="text-xs font-semibold text-slate-600">
+                    ${this.escapeHtml(p.course_title || '—')}
+                  </div>
+                  <div class="text-[11px] text-slate-500">
+                    ${this.escapeHtml(p.department_name || '')}${p.faculty_name ? ' • ' + this.escapeHtml(p.faculty_name) : ''}
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onclick="lessonPlanApp.editSavedPlan('${p.id}')"
+                    class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+                  >
+                    Open / Edit
+                  </button>
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onclick="lessonPlanApp.duplicateSavedPlan('${p.id}')"
+                      class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
+                      title="Duplicate"
+                    >
+                      <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button
+                      type="button"
+                      onclick="lessonPlanApp.deleteSavedPlan('${p.id}')"
+                      class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
+                      title="Delete"
+                    >
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    `;
+  }
+
+  renderPrintHtml() {
+    const plan = this.activePlan;
+    const timingInfo = this.getStageTimingMap();
+
+    const renderStagePrintRows = (stage) => {
+      const st = plan.stages[stage.id] || { selection: '', fields: {} };
+      const tInfo = timingInfo.map[stage.id];
+      const fieldDefs = st.selection ? (stage.options[st.selection] || []) : [];
+      if (!tInfo.enabled) {
+        return `
+          <div class="border border-slate-200 rounded-xl overflow-hidden print-break-inside-avoid opacity-70">
+            <div class="bg-slate-50 px-3.5 py-2 flex items-center justify-between">
+              <div class="text-xs font-bold text-slate-500">${stage.number}. ${this.escapeHtml(stage.title)}</div>
+              <div class="text-[11px] font-bold text-slate-400">Not Scheduled (0 min)</div>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="border border-slate-300 rounded-xl overflow-hidden print-break-inside-avoid">
+          <div class="bg-slate-100 px-3.5 py-2 border-b border-slate-300 flex items-center justify-between">
+            <div class="text-xs font-black text-slate-900">
+              ${stage.number}. ${this.escapeHtml(stage.title)} <span class="text-indigo-800 font-bold">(${this.escapeHtml(tInfo.rangeLabel)} • ${tInfo.mins} min)</span>
+            </div>
+            <div class="text-xs font-extrabold text-indigo-900">
+              ${this.escapeHtml(st.selection || 'Not Selected')}
+            </div>
+          </div>
+          <div class="p-3.5 text-xs space-y-2">
+            ${fieldDefs.length ? fieldDefs.map(f => {
+              const val = (st.fields && st.fields[f.key]) || '—';
+              return `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 border-b border-slate-100 pb-1.5 last:border-0 last:pb-0">
+                  <div class="font-bold text-slate-600">${this.escapeHtml(f.label)}:</div>
+                  <div class="sm:col-span-2 text-slate-900 whitespace-pre-line">${this.escapeHtml(val)}</div>
+                </div>
+              `;
+            }).join('') : `<div class="text-slate-400 italic">No strategy selected.</div>`}
+          </div>
+        </div>
+      `;
+    };
+
+    const s7Info = timingInfo.map.assessment;
+    const fState = plan.assessment.formative || { selection: '', fields: {} };
+    const fDefs = fState.selection ? (STAGE7_FORMATIVE_OPTIONS[fState.selection] || []) : [];
+    const aState = plan.assessment.assignment || { selection: '', fields: {} };
+    const aDefs = (plan.assessment.include_assignment && aState.selection) ? (STAGE7_ASSIGNMENT_OPTIONS[aState.selection] || []) : [];
+
+    return `
+      <div class="space-y-5 animate-fadeIn">
+        <!-- Print Controls -->
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 no-print">
+          <button
+            type="button"
+            onclick="lessonPlanApp.setViewMode('form')"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          >
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Back to Lesson Builder</span>
+          </button>
+          <button
+            type="button"
+            onclick="window.print()"
+            class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm cursor-pointer"
+          >
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Print / Save as PDF</span>
+          </button>
+        </div>
+
+        <!-- Printable IQAC Lesson Plan Document -->
+        <div id="lesson-plan-print-doc" class="bg-white p-6 sm:p-10 rounded-2xl border border-slate-300 shadow-sm max-w-5xl mx-auto space-y-5 text-slate-900">
+          <div class="text-center space-y-1 border-b-2 border-slate-800 pb-3">
+            <h1 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Internal Quality Assurance Cell (IQAC)</h1>
+            <h2 class="text-lg font-black text-slate-900">St. Joseph’s College (Autonomous), Tiruchirappalli</h2>
+            <h3 class="text-sm font-extrabold text-indigo-900">${timingInfo.totalAllocated || timingInfo.targetDuration}-MINUTE LESSON PLAN – ACADEMIC YEAR 2026–2027</h3>
+          </div>
+
+          <!-- Metadata Table -->
+          <table class="w-full text-xs border-collapse border border-slate-300">
+            <tbody>
+              <tr class="border-b border-slate-300">
+                <td class="p-2 font-bold bg-slate-50 w-1/5 border-r border-slate-300">Department:</td>
+                <td class="p-2 w-3/10 border-r border-slate-300">${this.escapeHtml(plan.department_name || '—')}</td>
+                <td class="p-2 font-bold bg-slate-50 w-1/5 border-r border-slate-300">Faculty Name:</td>
+                <td class="p-2 w-3/10">${this.escapeHtml(plan.faculty_name || '—')}</td>
+              </tr>
+              <tr class="border-b border-slate-300">
+                <td class="p-2 font-bold bg-slate-50 border-r border-slate-300">Course Code &amp; Title:</td>
+                <td class="p-2 border-r border-slate-300 font-semibold">${this.escapeHtml((plan.course_code ? plan.course_code + ' – ' : '') + (plan.course_title || '—'))}</td>
+                <td class="p-2 font-bold bg-slate-50 border-r border-slate-300">Programme / Class:</td>
+                <td class="p-2">${this.escapeHtml(plan.programme || '—')}</td>
+              </tr>
+              <tr class="border-b border-slate-300">
+                <td class="p-2 font-bold bg-slate-50 border-r border-slate-300">Lesson Topic:</td>
+                <td class="p-2 border-r border-slate-300 font-bold text-indigo-950">${this.escapeHtml(plan.unit_topic || '—')}</td>
+                <td class="p-2 font-bold bg-slate-50 border-r border-slate-300">Date, Day Order &amp; Hour:</td>
+                <td class="p-2">${this.escapeHtml(plan.lesson_date || '—')} • ${this.escapeHtml(plan.day_order || '—')} (${this.escapeHtml(plan.hour_slot || '')})</td>
+              </tr>
+              ${(plan.selected_cos && plan.selected_cos.length) ? `
+                <tr>
+                  <td class="p-2 font-bold bg-slate-50 border-r border-slate-300">Mapped COs:</td>
+                  <td colspan="3" class="p-2 text-slate-900">
+                    ${plan.selected_cos.map(code => {
+                      const coObj = (plan.fetched_cos || []).find(c => c.code === code);
+                      return `<div class="mb-0.5 last:mb-0"><strong>${this.escapeHtml(code)}${coObj && coObj.k_level ? ' (' + this.escapeHtml(coObj.k_level) + ')' : ''}:</strong> ${this.escapeHtml(coObj ? coObj.outcome : '')}</div>`;
+                    }).join('')}
+                  </td>
+                </tr>
+              ` : ''}
+            </tbody>
+          </table>
+
+          <!-- Stages 1–6 -->
+          <div class="space-y-3">
+            ${STAGE_DEFINITIONS.map(st => renderStagePrintRows(st)).join('')}
+
+            <!-- Stage 7 -->
+            ${!s7Info.enabled ? `
+              <div class="border border-slate-200 rounded-xl overflow-hidden print-break-inside-avoid opacity-70">
+                <div class="bg-slate-50 px-3.5 py-2 flex items-center justify-between">
+                  <div class="text-xs font-bold text-slate-500">7. Assessment / Assignment</div>
+                  <div class="text-[11px] font-bold text-slate-400">Not Scheduled (0 min)</div>
+                </div>
+              </div>
+            ` : `
+              <div class="border border-slate-300 rounded-xl overflow-hidden print-break-inside-avoid">
+                <div class="bg-slate-100 px-3.5 py-2 border-b border-slate-300 flex items-center justify-between">
+                  <div class="text-xs font-black text-slate-900">
+                    7. Assessment / Assignment <span class="text-indigo-800 font-bold">(${this.escapeHtml(s7Info.rangeLabel)} • ${s7Info.mins} min)</span>
+                  </div>
+                  <div class="text-xs font-extrabold text-indigo-900">
+                    ${this.escapeHtml(fState.selection || 'Not Selected')}${plan.assessment.include_assignment ? ' + ' + this.escapeHtml(aState.selection || 'Assignment') : ''}
+                  </div>
+                </div>
+                <div class="p-3.5 text-xs space-y-3">
+                  <div class="space-y-1.5">
+                    <div class="font-black text-indigo-900 uppercase text-[11px]">7A. Formative Assessment (${this.escapeHtml(fState.selection || 'None')})</div>
+                    ${fDefs.length ? fDefs.map(f => `
+                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 border-b border-slate-100 pb-1 last:border-0">
+                        <div class="font-bold text-slate-600">${this.escapeHtml(f.label)}:</div>
+                        <div class="sm:col-span-2 text-slate-900 whitespace-pre-line">${this.escapeHtml((fState.fields && fState.fields[f.key]) || '—')}</div>
+                      </div>
+                    `).join('') : '<div class="text-slate-400 italic">No formative assessment selected.</div>'}
+                  </div>
+                  ${plan.assessment.include_assignment ? `
+                    <div class="space-y-1.5 pt-2 border-t border-slate-200">
+                      <div class="font-black text-emerald-800 uppercase text-[11px]">7B. Post-Class Assignment (${this.escapeHtml(aState.selection || 'Assignment')})</div>
+                      ${aDefs.map(f => `
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 border-b border-slate-100 pb-1 last:border-0">
+                          <div class="font-bold text-slate-600">${this.escapeHtml(f.label)}:</div>
+                          <div class="sm:col-span-2 text-slate-900 whitespace-pre-line">${this.escapeHtml((aState.fields && aState.fields[f.key]) || '—')}</div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            `}
+          </div>
+
+          <div class="pt-8 grid grid-cols-2 gap-8 text-xs font-bold text-slate-700">
+            <div>Signature of Faculty Member</div>
+            <div class="text-right">Signature of Head of Department (HOD)</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+window.lessonPlanApp = new LessonPlanApp();
