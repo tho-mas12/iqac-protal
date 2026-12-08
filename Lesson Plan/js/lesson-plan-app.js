@@ -2466,10 +2466,11 @@ class LessonPlanApp {
 
         <!-- Tabs + Filters -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+          <div class="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 border border-slate-200">
             <button type="button" onclick="lessonPlanApp.setAdminTab('department')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${this.adminTab === 'department' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">Department-wise</button>
             <button type="button" onclick="lessonPlanApp.setAdminTab('faculty')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${this.adminTab === 'faculty' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">Faculty-wise</button>
             <button type="button" onclick="lessonPlanApp.setAdminTab('course')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${this.adminTab === 'course' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">Course-wise</button>
+            <button type="button" onclick="lessonPlanApp.setAdminTab('all_columns')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${this.adminTab === 'all_columns' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">All Plans (All Columns)</button>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select
@@ -2560,7 +2561,7 @@ class LessonPlanApp {
                 `).join('')}
               </tbody>
             </table>
-          ` : `
+          ` : this.adminTab === 'course' ? `
             <table class="w-full text-xs text-left border-collapse">
               <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px] font-black">
                 <tr>
@@ -2589,6 +2590,73 @@ class LessonPlanApp {
                     </td>
                   </tr>
                 `).join('')}
+              </tbody>
+            </table>
+          ` : `
+            <table class="w-full text-[11px] text-left border-collapse whitespace-nowrap">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px] font-black">
+                <tr>
+                  <th class="p-3">ID</th>
+                  <th class="p-3">Department</th>
+                  <th class="p-3">Faculty</th>
+                  <th class="p-3">Course Code</th>
+                  <th class="p-3">Course Title</th>
+                  <th class="p-3">Programme</th>
+                  <th class="p-3">Unit / Topic</th>
+                  <th class="p-3">Mapped COs</th>
+                  <th class="p-3">Date</th>
+                  <th class="p-3">Day Order</th>
+                  <th class="p-3">Hour</th>
+                  <th class="p-3">Total Min</th>
+                  <th class="p-3">1. Motivation</th>
+                  <th class="p-3">2. Recapitulation</th>
+                  <th class="p-3">3. Lecture</th>
+                  <th class="p-3">4. Presentation</th>
+                  <th class="p-3">5. Activity</th>
+                  <th class="p-3">6. Consolidation</th>
+                  <th class="p-3">7A. Assessment</th>
+                  <th class="p-3">7B. Assignment</th>
+                  <th class="p-3">Status</th>
+                  <th class="p-3">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${filteredPlans.length === 0 ? `
+                  <tr><td colspan="22" class="p-8 text-center text-slate-400 font-bold">No lesson plan records found in database.</td></tr>
+                ` : filteredPlans.map(p => {
+                  const st = p.stages || {};
+                  const d = p.stage_durations || {};
+                  const asst = p.assessment || {};
+                  const totalMin = ['motivation','recapitulation','lecture','presentation','activity','consolidation','assessment']
+                    .reduce((acc, k) => acc + (parseInt(d[k], 10) || 0), 0);
+                  const cos = Array.isArray(p.selected_cos) ? p.selected_cos.join(', ') : (p.selected_cos || '—');
+                  return `
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="p-3 font-mono text-slate-500">${this.escapeHtml(p.id)}</td>
+                      <td class="p-3 font-bold text-slate-900">${this.escapeHtml(p.department_name || '—')}</td>
+                      <td class="p-3 font-semibold text-slate-800">${this.escapeHtml(p.faculty_name || '—')}</td>
+                      <td class="p-3 font-black text-indigo-900">${this.escapeHtml(p.course_code || '—')}</td>
+                      <td class="p-3 max-w-[200px] truncate" title="${this.escapeHtml(p.course_title || '')}">${this.escapeHtml(p.course_title || '—')}</td>
+                      <td class="p-3">${this.escapeHtml(p.programme || '—')}</td>
+                      <td class="p-3 max-w-[200px] truncate" title="${this.escapeHtml(p.unit_topic || '')}">${this.escapeHtml(p.unit_topic || '—')}</td>
+                      <td class="p-3 font-bold text-emerald-700">${this.escapeHtml(cos || '—')}</td>
+                      <td class="p-3">${this.escapeHtml(p.lesson_date || '—')}</td>
+                      <td class="p-3 font-bold">${this.escapeHtml(p.day_order || '—')}</td>
+                      <td class="p-3">${this.escapeHtml(p.hour_slot || '—')}</td>
+                      <td class="p-3 font-black">${totalMin} min</td>
+                      <td class="p-3">${this.escapeHtml(st.motivation?.selection || '—')} (${d.motivation || 0}m)</td>
+                      <td class="p-3">${this.escapeHtml(st.recapitulation?.selection || '—')} (${d.recapitulation || 0}m)</td>
+                      <td class="p-3">${this.escapeHtml(st.lecture?.selection || '—')} (${d.lecture || 0}m)</td>
+                      <td class="p-3">${this.escapeHtml(st.presentation?.selection || '—')} (${d.presentation || 0}m)</td>
+                      <td class="p-3">${this.escapeHtml(st.activity?.selection || '—')} (${d.activity || 0}m)</td>
+                      <td class="p-3">${this.escapeHtml(st.consolidation?.selection || '—')} (${d.consolidation || 0}m)</td>
+                      <td class="p-3">${this.escapeHtml(asst.formative?.selection || '—')} (${d.assessment || 0}m)</td>
+                      <td class="p-3">${asst.include_assignment ? this.escapeHtml(asst.assignment?.selection || 'Assignment') : 'None'}</td>
+                      <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">${this.escapeHtml(p.status || 'Submitted')}</span></td>
+                      <td class="p-3"><button type="button" onclick="lessonPlanApp.openAdminPlan('${p.id}', 'print')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer">View / Print</button></td>
+                    </tr>
+                  `;
+                }).join('')}
               </tbody>
             </table>
           `}

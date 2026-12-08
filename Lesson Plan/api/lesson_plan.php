@@ -2,122 +2,251 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-cache, no-store, must-revalidate');
 
-$dataDir = __DIR__ . '/../data';
-$storeFile = $dataDir . '/lesson_plans_store.json';
+define('LP_DB_HOST', '127.0.0.1');
+define('LP_DB_NAME', 'iqac_course_plan');
+define('LP_DB_USER', 'iqac_user');
+define('LP_DB_PASS', 'sjcIQAC-portal26');
 
-if (!is_dir($dataDir)) {
-    @mkdir($dataDir, 0755, true);
+function getLessonPlanPDO() {
+    static $pdo = null;
+    if ($pdo === null) {
+        $dsn = 'mysql:host=' . LP_DB_HOST . ';dbname=' . LP_DB_NAME . ';charset=utf8mb4';
+        $pdo = new PDO($dsn, LP_DB_USER, LP_DB_PASS, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => true,
+        ]);
+    }
+    return $pdo;
 }
 
-function readPlansStore($file) {
-    if (!file_exists($file)) {
-        return [];
+function formatStageFields($fields) {
+    if (!is_array($fields) || empty($fields)) return '';
+    $lines = [];
+    foreach ($fields as $k => $v) {
+        $val = trim((string)$v);
+        if ($val !== '') {
+            $label = ucwords(str_replace('_', ' ', (string)$k));
+            $lines[] = $label . ': ' . $val;
+        }
     }
-    $fp = @fopen($file, 'r');
-    if (!$fp) return [];
-    flock($fp, LOCK_SH);
-    $raw = stream_get_contents($fp);
-    flock($fp, LOCK_UN);
-    fclose($fp);
-    $decoded = json_decode($raw, true);
-    return is_array($decoded) ? $decoded : [];
-}
-
-function writePlansStore($file, $plans) {
-    $fp = @fopen($file, 'c+');
-    if (!$fp) return false;
-    if (!flock($fp, LOCK_EX)) {
-        fclose($fp);
-        return false;
-    }
-    ftruncate($fp, 0);
-    rewind($fp);
-    fwrite($fp, json_encode(array_values($plans), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
-    fflush($fp);
-    flock($fp, LOCK_UN);
-    fclose($fp);
-    return true;
+    return implode("\n", $lines);
 }
 
 $action = isset($_GET['action']) ? trim($_GET['action']) : 'list';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-if ($action === 'list' && $method === 'GET') {
-    $plans = readPlansStore($storeFile);
-    $dept = isset($_GET['department']) ? trim($_GET['department']) : '';
-    $faculty = isset($_GET['faculty']) ? trim($_GET['faculty']) : '';
-    $course = isset($_GET['course_code']) ? trim($_GET['course_code']) : '';
+try {
+    $pdo = getLessonPlanPDO();
 
-    $filtered = array_filter($plans, function($p) use ($dept, $faculty, $course) {
-        if ($dept !== '' && strcasecmp($p['department_name'] ?? '', $dept) !== 0) return false;
-        if ($faculty !== '' && strcasecmp($p['faculty_name'] ?? '', $faculty) !== 0) return false;
-        if ($course !== '' && strcasecmp($p['course_code'] ?? '', $course) !== 0) return false;
-        return true;
-    });
+    if ($action === 'list' && $method === 'GET') {
+        $where = [];
+        $params = [];
 
-    usort($filtered, function($a, $b) {
-        return strcmp($b['updated_at'] ?? '', $a['updated_at'] ?? '');
-    });
-
-    echo json_encode(['success' => true, 'data' => array_values($filtered)]);
-    exit;
-}
-
-if ($action === 'save' && $method === 'POST') {
-    $raw = file_get_contents('php://input');
-    $payload = json_decode($raw, true);
-    if (!is_array($payload) || empty($payload['id'])) {
-        http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'Invalid lesson plan payload']);
-        exit;
-    }
-
-    $plans = readPlansStore($storeFile);
-    $payload['updated_at'] = date('c');
-    if (empty($payload['status'])) {
-        $payload['status'] = 'Submitted';
-    }
-
-    $found = false;
-    foreach ($plans as $idx => $existing) {
-        if (($existing['id'] ?? '') === $payload['id']) {
-            $plans[$idx] = $payload;
-            $found = true;
-            break;
+        if (!empty($_GET['department'])) {
+            $where[] = 'LOWER(department_name) = LOWER(:dept)';
+            $params[':dept'] = trim($_GET['department']);
         }
-    }
-    if (!$found) {
-        array_unshift($plans, $payload);
-    }
+        if (!empty($_GET['faculty'])) {
+            $where[] = 'LOWER(faculty_name) = LOWER(:fac)';
+            $params[':fac'] = trim($_GET['faculty']);
+        }
+        if (!empty($_GET['course_code'])) {
+            $where[] = 'LOWER(course_code) = LOWER(:cc)';
+            $params[':cc'] = trim($_GET['course_code']);
+        }
 
-    if (!writePlansStore($storeFile, $plans)) {
-        http_response_code(500);
-        echo json_encode(['success' => false, 'error' => 'Failed to persist lesson plan']);
+        $sql = 'SELECT * FROM iqac_lesson_plan';
+        if ($where) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+        $sql .= ' ORDER BY updated_at DESC';
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll();
+
+        $out = [];
+        foreach ($rows as $r) {
+            $decoded = json_decode($r['raw_json'] ?? '', true);
+            if (is_array($decoded)) {
+                $decoded['db_columns'] = $r;
+                unset($decoded['db_columns']['raw_json']);
+                $out[] = $decoded;
+            } else {
+                $out[] = $r;
+            }
+        }
+
+        echo json_encode(['success' => true, 'data' => $out], JSON_UNESCAPED_UNICODE);
         exit;
     }
 
-    echo json_encode(['success' => true, 'data' => $payload]);
-    exit;
-}
+    if ($action === 'save' && $method === 'POST') {
+        $raw = file_get_contents('php://input');
+        $p = json_decode($raw, true);
+        if (!is_array($p) || empty($p['id'])) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Invalid lesson plan payload']);
+            exit;
+        }
 
-if ($action === 'delete' && $method === 'POST') {
-    $raw = file_get_contents('php://input');
-    $payload = json_decode($raw, true);
-    $id = is_array($payload) ? ($payload['id'] ?? '') : '';
-    if (!$id) {
-        http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'Missing id']);
+        $durs = is_array($p['stage_durations'] ?? null) ? $p['stage_durations'] : [];
+        $stages = is_array($p['stages'] ?? null) ? $p['stages'] : [];
+        $asst = is_array($p['assessment'] ?? null) ? $p['assessment'] : [];
+        $formative = is_array($asst['formative'] ?? null) ? $asst['formative'] : [];
+        $assignment = is_array($asst['assignment'] ?? null) ? $asst['assignment'] : [];
+
+        $mMins = (int)($durs['motivation'] ?? 0);
+        $rMins = (int)($durs['recapitulation'] ?? 0);
+        $lMins = (int)($durs['lecture'] ?? 0);
+        $pMins = (int)($durs['presentation'] ?? 0);
+        $aMins = (int)($durs['activity'] ?? 0);
+        $cMins = (int)($durs['consolidation'] ?? 0);
+        $sMins = (int)($durs['assessment'] ?? 0);
+        $totalDur = $mMins + $rMins + $lMins + $pMins + $aMins + $cMins + $sMins;
+
+        $selectedCos = is_array($p['selected_cos'] ?? null) ? implode(', ', $p['selected_cos']) : (string)($p['selected_cos'] ?? '');
+
+        $sql = "INSERT INTO iqac_lesson_plan (
+            id, username, department_name, faculty_name, course_code, course_title, programme,
+            semester, credits, course_hours, selected_unit, unit_topic, selected_cos,
+            lesson_date, day_order, hour_slot, total_duration,
+            motivation_mins, motivation_strategy, motivation_details,
+            recapitulation_mins, recapitulation_strategy, recapitulation_details,
+            lecture_mins, lecture_strategy, lecture_details,
+            presentation_mins, presentation_strategy, presentation_details,
+            activity_mins, activity_strategy, activity_details,
+            consolidation_mins, consolidation_strategy, consolidation_details,
+            assessment_mins, formative_strategy, formative_details,
+            include_assignment, assignment_type, assignment_details,
+            status, raw_json
+        ) VALUES (
+            :id, :username, :department_name, :faculty_name, :course_code, :course_title, :programme,
+            :semester, :credits, :course_hours, :selected_unit, :unit_topic, :selected_cos,
+            :lesson_date, :day_order, :hour_slot, :total_duration,
+            :motivation_mins, :motivation_strategy, :motivation_details,
+            :recapitulation_mins, :recapitulation_strategy, :recapitulation_details,
+            :lecture_mins, :lecture_strategy, :lecture_details,
+            :presentation_mins, :presentation_strategy, :presentation_details,
+            :activity_mins, :activity_strategy, :activity_details,
+            :consolidation_mins, :consolidation_strategy, :consolidation_details,
+            :assessment_mins, :formative_strategy, :formative_details,
+            :include_assignment, :assignment_type, :assignment_details,
+            :status, :raw_json
+        ) ON DUPLICATE KEY UPDATE
+            username = VALUES(username),
+            department_name = VALUES(department_name),
+            faculty_name = VALUES(faculty_name),
+            course_code = VALUES(course_code),
+            course_title = VALUES(course_title),
+            programme = VALUES(programme),
+            semester = VALUES(semester),
+            credits = VALUES(credits),
+            course_hours = VALUES(course_hours),
+            selected_unit = VALUES(selected_unit),
+            unit_topic = VALUES(unit_topic),
+            selected_cos = VALUES(selected_cos),
+            lesson_date = VALUES(lesson_date),
+            day_order = VALUES(day_order),
+            hour_slot = VALUES(hour_slot),
+            total_duration = VALUES(total_duration),
+            motivation_mins = VALUES(motivation_mins),
+            motivation_strategy = VALUES(motivation_strategy),
+            motivation_details = VALUES(motivation_details),
+            recapitulation_mins = VALUES(recapitulation_mins),
+            recapitulation_strategy = VALUES(recapitulation_strategy),
+            recapitulation_details = VALUES(recapitulation_details),
+            lecture_mins = VALUES(lecture_mins),
+            lecture_strategy = VALUES(lecture_strategy),
+            lecture_details = VALUES(lecture_details),
+            presentation_mins = VALUES(presentation_mins),
+            presentation_strategy = VALUES(presentation_strategy),
+            presentation_details = VALUES(presentation_details),
+            activity_mins = VALUES(activity_mins),
+            activity_strategy = VALUES(activity_strategy),
+            activity_details = VALUES(activity_details),
+            consolidation_mins = VALUES(consolidation_mins),
+            consolidation_strategy = VALUES(consolidation_strategy),
+            consolidation_details = VALUES(consolidation_details),
+            assessment_mins = VALUES(assessment_mins),
+            formative_strategy = VALUES(formative_strategy),
+            formative_details = VALUES(formative_details),
+            include_assignment = VALUES(include_assignment),
+            assignment_type = VALUES(assignment_type),
+            assignment_details = VALUES(assignment_details),
+            status = VALUES(status),
+            raw_json = VALUES(raw_json)";
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            ':id' => (string)$p['id'],
+            ':username' => (string)($p['username'] ?? ''),
+            ':department_name' => (string)($p['department_name'] ?? ''),
+            ':faculty_name' => (string)($p['faculty_name'] ?? ''),
+            ':course_code' => (string)($p['course_code'] ?? ''),
+            ':course_title' => (string)($p['course_title'] ?? ''),
+            ':programme' => (string)($p['programme'] ?? ''),
+            ':semester' => (string)($p['semester'] ?? ''),
+            ':credits' => (string)($p['credits'] ?? ''),
+            ':course_hours' => (string)($p['course_hours'] ?? ''),
+            ':selected_unit' => (string)($p['selected_unit'] ?? ''),
+            ':unit_topic' => (string)($p['unit_topic'] ?? ''),
+            ':selected_cos' => $selectedCos,
+            ':lesson_date' => (string)($p['lesson_date'] ?? ''),
+            ':day_order' => (string)($p['day_order'] ?? ''),
+            ':hour_slot' => (string)($p['hour_slot'] ?? ''),
+            ':total_duration' => $totalDur,
+            ':motivation_mins' => $mMins,
+            ':motivation_strategy' => (string)($stages['motivation']['selection'] ?? ''),
+            ':motivation_details' => formatStageFields($stages['motivation']['fields'] ?? []),
+            ':recapitulation_mins' => $rMins,
+            ':recapitulation_strategy' => (string)($stages['recapitulation']['selection'] ?? ''),
+            ':recapitulation_details' => formatStageFields($stages['recapitulation']['fields'] ?? []),
+            ':lecture_mins' => $lMins,
+            ':lecture_strategy' => (string)($stages['lecture']['selection'] ?? ''),
+            ':lecture_details' => formatStageFields($stages['lecture']['fields'] ?? []),
+            ':presentation_mins' => $pMins,
+            ':presentation_strategy' => (string)($stages['presentation']['selection'] ?? ''),
+            ':presentation_details' => formatStageFields($stages['presentation']['fields'] ?? []),
+            ':activity_mins' => $aMins,
+            ':activity_strategy' => (string)($stages['activity']['selection'] ?? ''),
+            ':activity_details' => formatStageFields($stages['activity']['fields'] ?? []),
+            ':consolidation_mins' => $cMins,
+            ':consolidation_strategy' => (string)($stages['consolidation']['selection'] ?? ''),
+            ':consolidation_details' => formatStageFields($stages['consolidation']['fields'] ?? []),
+            ':assessment_mins' => $sMins,
+            ':formative_strategy' => (string)($formative['selection'] ?? ''),
+            ':formative_details' => formatStageFields($formative['fields'] ?? []),
+            ':include_assignment' => !empty($asst['include_assignment']) ? 1 : 0,
+            ':assignment_type' => (string)($assignment['selection'] ?? ''),
+            ':assignment_details' => formatStageFields($assignment['fields'] ?? []),
+            ':status' => (string)($p['status'] ?? 'Submitted'),
+            ':raw_json' => json_encode($p, JSON_UNESCAPED_UNICODE)
+        ]);
+
+        echo json_encode(['success' => true, 'id' => $p['id']], JSON_UNESCAPED_UNICODE);
         exit;
     }
 
-    $plans = readPlansStore($storeFile);
-    $plans = array_values(array_filter($plans, function($p) use ($id) {
-        return ($p['id'] ?? '') !== $id;
-    }));
-    writePlansStore($storeFile, $plans);
-    echo json_encode(['success' => true]);
-    exit;
-}
+    if ($action === 'delete' && $method === 'POST') {
+        $raw = file_get_contents('php://input');
+        $payload = json_decode($raw, true);
+        $id = is_array($payload) ? ($payload['id'] ?? '') : '';
+        if (!$id) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Missing id']);
+            exit;
+        }
+        $stmt = $pdo->prepare('DELETE FROM iqac_lesson_plan WHERE id = :id');
+        $stmt->execute([':id' => $id]);
+        echo json_encode(['success' => true]);
+        exit;
+    }
 
-http_response_code(400);
-echo json_encode(['success' => false, 'error' => 'Unsupported action']);
+    http_response_code(400);
+    echo json_encode(['success' => false, 'error' => 'Unsupported action']);
+} catch (Throwable $t) {
+    http_response_code(500);
+    echo json_encode(['success' => false, 'error' => $t->getMessage()]);
+}
