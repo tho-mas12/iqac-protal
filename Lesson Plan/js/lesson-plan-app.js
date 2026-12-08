@@ -466,19 +466,28 @@ class LessonPlanApp {
     this.authChecked = true;
   }
 
+  isSuperAdmin() {
+    if (!this.currentUser) return false;
+    const r = (this.currentUser.role || '').toUpperCase();
+    return r === 'ADMIN' || r === 'DIRECTOR' || r === 'ADMINISTRATOR';
+  }
+
+  isIdentityLocked() {
+    return Boolean(this.currentUser && !this.isSuperAdmin());
+  }
+
   applyUserToActivePlan() {
     if (!this.currentUser || !this.activePlan) return;
     const deptName = (this.currentUser.department && this.currentUser.department.name) || this.currentUser.departmentName || '';
     if (deptName) {
-      const matched = this.matchDepartmentName(deptName);
-      if (matched) {
-        this.activePlan.department_name = matched;
-        this.selectedDept = matched;
-        localStorage.setItem('LP_SELECTED_DEPT', matched);
-      }
+      const matched = this.matchDepartmentName(deptName) || deptName;
+      this.activePlan.department_name = matched;
+      this.selectedDept = matched;
+      localStorage.setItem('LP_SELECTED_DEPT', matched);
     }
-    if (this.currentUser.name && !this.activePlan.faculty_name) {
-      this.activePlan.faculty_name = this.currentUser.name;
+    const facName = this.currentUser.name || this.currentUser.username || '';
+    if (facName) {
+      this.activePlan.faculty_name = facName;
     }
   }
 
@@ -657,11 +666,13 @@ class LessonPlanApp {
     this.activePlan.fetched_units = Array.isArray(match.units) ? match.units : [];
     this.activePlan.selected_unit = '';
 
-    const matchedDept = this.matchDepartmentName(match.offered_by_dept || match.department);
-    if (matchedDept) {
-      this.activePlan.department_name = matchedDept;
-      this.selectedDept = matchedDept;
-      localStorage.setItem('LP_SELECTED_DEPT', matchedDept);
+    if (!this.isIdentityLocked()) {
+      const matchedDept = this.matchDepartmentName(match.offered_by_dept || match.department);
+      if (matchedDept) {
+        this.activePlan.department_name = matchedDept;
+        this.selectedDept = matchedDept;
+        localStorage.setItem('LP_SELECTED_DEPT', matchedDept);
+      }
     }
 
     this.activePlan.updated_at = new Date().toISOString();
@@ -1725,29 +1736,43 @@ class LessonPlanApp {
           </div>
 
           <!-- Course & Lesson Header Fields -->
+          ${(() => {
+            const identityLocked = this.isIdentityLocked();
+            const hasDeptOpt = this.departments.some(d => d.name === plan.department_name);
+            const facNames = facultyList.map(f => typeof f === 'string' ? f : f.name);
+            const hasFacOpt = !plan.faculty_name || facNames.includes(plan.faculty_name);
+            return `
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 text-slate-900">
             <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Department</label>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">
+                Department ${identityLocked ? '<span class="text-amber-300">(Auto)</span>' : ''}
+              </label>
               <select
+                id="lp-department-select"
+                ${identityLocked ? 'disabled' : ''}
                 onchange="lessonPlanApp.updateMetaField('department_name', this.value)"
-                class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+                class="w-full text-xs px-3 py-2 rounded-xl font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300 ${identityLocked ? 'bg-slate-100 text-slate-700 cursor-not-allowed opacity-90' : 'bg-white'}"
               >
+                ${!hasDeptOpt && plan.department_name ? `<option value="${this.escapeHtml(plan.department_name)}" selected>${this.escapeHtml(plan.department_name)}</option>` : ''}
                 ${this.departments.map(d => `<option value="${this.escapeHtml(d.name)}" ${d.name === plan.department_name ? 'selected' : ''}>${this.escapeHtml(d.name)}</option>`).join('')}
               </select>
             </div>
             <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Faculty Name</label>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">
+                Faculty Name ${identityLocked ? '<span class="text-amber-300">(Auto)</span>' : ''}
+              </label>
               <select
+                id="lp-faculty-select"
+                ${identityLocked ? 'disabled' : ''}
                 onchange="lessonPlanApp.updateMetaField('faculty_name', this.value)"
-                class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+                class="w-full text-xs px-3 py-2 rounded-xl font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300 ${identityLocked ? 'bg-slate-100 text-slate-700 cursor-not-allowed opacity-90' : 'bg-white'}"
               >
                 <option value="">-- Select Faculty --</option>
-                ${facultyList.map(f => {
-                  const name = typeof f === 'string' ? f : f.name;
-                  return `<option value="${this.escapeHtml(name)}" ${name === plan.faculty_name ? 'selected' : ''}>${this.escapeHtml(name)}</option>`;
-                }).join('')}
+                ${!hasFacOpt ? `<option value="${this.escapeHtml(plan.faculty_name)}" selected>${this.escapeHtml(plan.faculty_name)}</option>` : ''}
+                ${facNames.map(name => `<option value="${this.escapeHtml(name)}" ${name === plan.faculty_name ? 'selected' : ''}>${this.escapeHtml(name)}</option>`).join('')}
               </select>
-            </div>
+            </div>`;
+          })()}
             <div>
               <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">
                 Course Code <span class="text-amber-300">(${deptCourses.length} in Dept)</span>
