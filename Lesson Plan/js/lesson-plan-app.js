@@ -700,8 +700,12 @@ class LessonPlanApp {
 
     this.activePlan.course_code = match.course_code;
     this.activePlan.course_title = match.course_title || '';
-    this.activePlan.programme = match.programme || '';
-    this.activePlan.year_class = match.year_class || this.activePlan.year_class || '';
+    if (!this.activePlan.programme) {
+      this.activePlan.programme = match.programme || '';
+    }
+    if (!this.activePlan.year_class) {
+      this.activePlan.year_class = match.year_class || '';
+    }
     const semNum = parseInt(match.semester_num, 10);
     if (semNum === 2) this.activePlan.semester = 'II';
     else if (semNum === 4) this.activePlan.semester = 'IV';
@@ -762,7 +766,43 @@ class LessonPlanApp {
       'Physical Education': ['B.Sc. Physical Education'],
       'Human Excellence': ['Human Excellence & Value Education']
     };
-    const set = new Set(specialMap[dept] || []);
+
+    const allCollegeUGProgrammes = [
+      'B.A. Economics',
+      'B.A. English',
+      'B.A. History',
+      'B.A. Tamil',
+      'B.B.A (Business Administration)',
+      'B.Com. Commerce',
+      'B.Com. Commerce with Computer Applications',
+      'B.Com. Business Analytics',
+      'B.Com. Honours',
+      'B.Com. Strategic Finance',
+      'B.Sc. Computer Science',
+      'B.C.A (Computer Applications)',
+      'B.Sc. Mathematics',
+      'B.Sc. Physics',
+      'B.Sc. Chemistry',
+      'B.Sc. Botany',
+      'B.Sc. Biotechnology',
+      'B.Sc. Artificial Intelligence and Machine Learning',
+      'B.Sc. Visual Communication',
+      'B.Voc. Software Development & System Administration',
+      'B.Voc. Viscom Technology',
+      'B.Sc. Electronics',
+      'B.Sc. Physical Education'
+    ];
+
+    const isLanguageOrFoundationDept = /^(English|Tamil|French|Hindi|Sanskrit|Human Excellence)$/i.test(dept);
+    if (isLanguageOrFoundationDept) {
+      const ownProgs = specialMap[dept] || [dept + ' Programme'];
+      const otherProgs = allCollegeUGProgrammes.filter(p => !ownProgs.includes(p));
+      return [...ownProgs, ...otherProgs];
+    }
+
+    if (specialMap[dept]) return specialMap[dept];
+
+    const set = new Set();
     const deptCourses = this.getDepartmentCourses(dept);
     deptCourses.forEach(c => {
       if (c.programme) set.add(c.programme.trim());
@@ -827,22 +867,86 @@ class LessonPlanApp {
     if (semNum > 0) {
       list = list.filter(c => Number(c.semester_num) === semNum);
     }
+
+    const dept = (deptName || this.selectedDept || '').trim();
+    const dLower = dept.toLowerCase();
     const prog = (programme || '').trim();
+    const pLower = prog.toLowerCase();
+    const isUG = this.isUGProgramme(prog);
+    const isPG = !isUG;
+
+    const isEng = dLower === 'english';
+    const isTam = dLower === 'tamil';
+    const isLangFoundation = /^(french|hindi|sanskrit)$/i.test(dLower) || dLower.includes('human excellence');
+    const isOwnMajor = (isEng && pLower.includes('english')) || (isTam && pLower.includes('tamil'));
+
+    if (isEng) {
+      if (isPG) {
+        return list.filter(c => {
+          const code = (c.course_code || '').toUpperCase();
+          return code.startsWith('25PEN') || code.includes('PEN');
+        });
+      }
+      if (!prog || isOwnMajor) {
+        return list.filter(c => (c.level || '').toUpperCase() !== 'PG');
+      }
+      // Teaching General English for another UG programme
+      return list.filter(c => {
+        const code = (c.course_code || '').toUpperCase();
+        const cat = (c.course_category || '');
+        const title = (c.course_title || '').toLowerCase();
+        return code.includes('GE') || cat === 'General English' || title.includes('general english');
+      });
+    }
+
+    if (isTam) {
+      if (isPG) {
+        return list.filter(c => {
+          const code = (c.course_code || '').toUpperCase();
+          return code.startsWith('25PTA') || code.includes('PTA');
+        });
+      }
+      if (!prog || isOwnMajor) {
+        return list.filter(c => (c.level || '').toUpperCase() !== 'PG');
+      }
+      // Teaching General Tamil for another UG programme (exclude Self Learning SL)
+      return list.filter(c => {
+        const code = (c.course_code || '').toUpperCase();
+        const cat = (c.course_category || '');
+        const title = (c.course_title || '').toLowerCase();
+        return !code.includes('SL') && (code.includes('GL') || cat === 'General Language' || title.includes('general tamil') || title.includes('பொதுத்தமிழ்') || title.includes('பபொதுத்தமிழ்'));
+      });
+    }
+
+    if (isLangFoundation) {
+      return list;
+    }
+
     if (prog) {
-      const pLower = prog.toLowerCase();
-      const isUG = this.isUGProgramme(prog);
+      if (dept === 'Computer Science') {
+        return list.filter(c => {
+          const code = (c.course_code || '').toUpperCase();
+          return prog.includes('MCA') ? code.includes('PCA') : code.includes('UCS');
+        });
+      }
+      if (dept === 'Information Technology') {
+        return list.filter(c => {
+          const code = (c.course_code || '').toUpperCase();
+          return prog.includes('M.Sc') ? code.includes('PCS') : code.includes('UBC');
+        });
+      }
+
       const exactProg = list.filter(c => {
         const cp = (c.programme || '').toLowerCase().trim();
         return cp === pLower || cp.includes(pLower) || pLower.includes(cp);
       });
       if (exactProg.length > 0) {
-        list = exactProg;
-      } else {
-        list = list.filter(c => {
-          const lvl = (c.level || '').toUpperCase();
-          return isUG ? lvl === 'UG' : lvl === 'PG';
-        });
+        return exactProg;
       }
+      return list.filter(c => {
+        const lvl = (c.level || '').toUpperCase();
+        return isUG ? lvl === 'UG' : lvl === 'PG';
+      });
     }
     return list;
   }
