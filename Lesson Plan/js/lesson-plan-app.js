@@ -11,6 +11,18 @@ const BLOOMS_LEVELS = [
   'L6 – Create'
 ];
 
+const LEARNING_RESOURCES_OPTIONS = [
+  'Text Book / Study Material',
+  'Reference Book / Standard Reference',
+  'PPT / Interactive Lecture Slides',
+  'JosTEL LMS / E-Content / Moodle',
+  'NPTEL / SWAYAM / Coursera MOOCs',
+  'Research Papers / Journal Articles',
+  'Lab Manual / Simulation Software',
+  'Web Links / Online Repositories',
+  'Other'
+];
+
 const STAGE_DEFINITIONS = [
   {
     id: 'motivation',
@@ -39,7 +51,7 @@ const STAGE_DEFINITIONS = [
         { key: 'discussion_question', label: 'Discussion question', type: 'textarea', placeholder: 'Question to initiate class discussion...' }
       ],
       'Video / News Clip': [
-        { key: 'video_source', label: 'Video URL / Upload', type: 'file_or_url', placeholder: 'Paste video/news URL or attach a local file...', accept: 'video/*,.mp4,.webm,.mov' },
+        { key: 'video_source', label: 'Video URL / Link', type: 'text', placeholder: 'Paste video or news clip URL...' },
         { key: 'duration', label: 'Duration', type: 'text', placeholder: 'e.g., 3 minutes' },
         { key: 'observation_question', label: 'Observation question', type: 'textarea', placeholder: 'What should students observe while watching?' }
       ],
@@ -106,92 +118,101 @@ const STAGE_DEFINITIONS = [
   {
     id: 'lecture',
     number: 3,
-    title: 'Lecture / Concept Explanation',
+    title: 'Lecture / Presentation / Concept Explanation',
     timeRange: '10–25 minutes',
     durationMins: 15,
     icon: 'book-open',
     accent: 'indigo',
     prompt: 'What teaching strategy will you adopt to explain the concept?',
+    hasLearningResources: true,
     options: {
-      'Interactive Lecture': [
-        { key: 'subtopics', label: 'Subtopics', type: 'textarea', placeholder: 'List subtopics to cover...' },
-        { key: 'guiding_questions', label: 'Guiding questions', type: 'textarea', placeholder: 'Questions to ask mid-lecture...' },
-        { key: 'interaction_points', label: 'Student interaction points', type: 'textarea', placeholder: 'Checkpoints for student participation...' }
+      'Lecture-based Learning': [
+        { key: 'concepts_subtopics', label: 'Concepts & Subtopics', type: 'textarea', placeholder: 'Key concepts and subtopics covered...' },
+        { key: 'explanation_sequence', label: 'Explanation Sequence / Examples', type: 'textarea', placeholder: 'Step-by-step flow and illustrative examples...' }
       ],
-      'Explanation with Examples': [
-        { key: 'concepts', label: 'Concepts', type: 'textarea', placeholder: 'Core concepts to explain...' },
-        { key: 'subtopics', label: 'Subtopics', type: 'text', placeholder: 'e.g., 1NF, 2NF and 3NF' },
-        { key: 'examples', label: 'Examples', type: 'textarea', placeholder: 'Concrete examples used to illustrate the concepts...' },
-        { key: 'explanation_sequence', label: 'Explanation sequence', type: 'textarea', placeholder: 'e.g., Need for normalization → Anomalies → Normal Forms' },
-        { key: 'expected_outcome', label: 'Expected learning outcome', type: 'textarea', placeholder: 'What students should be able to explain after this segment...' }
+      'Experiential Learning': [
+        { key: 'experience_activity', label: 'Concrete Experience / Activity', type: 'textarea', placeholder: 'Hands-on or real-world experience...' },
+        { key: 'reflection_takeaway', label: 'Reflection & Conceptual Takeaway', type: 'textarea', placeholder: 'How students connect experience to theory...' }
       ],
-      'Problem-based Teaching': [
-        { key: 'problem_statement', label: 'Problem statement', type: 'textarea', placeholder: 'Central problem driving the explanation...' },
-        { key: 'concepts_required', label: 'Concepts required', type: 'textarea', placeholder: 'Theoretical concepts needed to solve it...' },
-        { key: 'solution_approach', label: 'Solution approach', type: 'textarea', placeholder: 'Step-by-step teaching approach...' }
+      'Problem-Based Learning (PBL)': [
+        { key: 'problem_statement', label: 'Problem Statement', type: 'textarea', placeholder: 'Central problem driving the explanation...' },
+        { key: 'solution_approach', label: 'Concepts & Solution Approach', type: 'textarea', placeholder: 'Concepts required and solution steps...' }
+      ],
+      'Case-Based Learning': [
+        { key: 'case_scenario', label: 'Case Scenario', type: 'textarea', placeholder: 'Case study context presented...' },
+        { key: 'analytical_points', label: 'Key Analysis & Conclusions', type: 'textarea', placeholder: 'Core principles derived from the case...' }
+      ],
+      'Collaborative & Cooperative Learning': [
+        { key: 'group_task', label: 'Collaborative Task', type: 'textarea', placeholder: 'Shared concept-building task...' },
+        { key: 'expected_outcome', label: 'Expected Group Outcome', type: 'textarea', placeholder: 'Target conceptual understanding...' }
       ],
       'Flipped Classroom': [
-        { key: 'pre_class_material', label: 'Pre-class learning material', type: 'textarea', placeholder: 'Video, reading, or slides shared beforehand...' },
-        { key: 'preparation_task', label: 'Preparation task', type: 'textarea', placeholder: 'Task students completed before class...' },
-        { key: 'classroom_discussion', label: 'Classroom discussion', type: 'textarea', placeholder: 'In-class clarification and deeper discussion plan...' }
+        { key: 'pre_class_material', label: 'Pre-class Material & Task', type: 'textarea', placeholder: 'Video/reading reviewed before class...' },
+        { key: 'in_class_discussion', label: 'In-class Clarification & Discussion', type: 'textarea', placeholder: 'Deeper classroom discussion points...' }
       ],
-      'Discussion-based Teaching': [
-        { key: 'discussion_topic', label: 'Discussion topic', type: 'text', placeholder: 'Topic for guided class discussion...' },
-        { key: 'guiding_questions', label: 'Guiding questions', type: 'textarea', placeholder: 'Sequence of questions to steer discussion...' },
-        { key: 'expected_conclusions', label: 'Expected conclusions', type: 'textarea', placeholder: 'Key concepts students should arrive at...' }
+      'Inquiry-Based Learning': [
+        { key: 'inquiry_question', label: 'Driving Inquiry Question', type: 'textarea', placeholder: 'Open-ended question students investigate...' },
+        { key: 'guided_discovery', label: 'Guided Discovery Points', type: 'textarea', placeholder: 'Evidence and conclusions reached...' }
       ],
-      'Comparative Explanation': [
-        { key: 'concepts_to_compare', label: 'Concepts to compare', type: 'text', placeholder: 'e.g., 2NF vs 3NF vs BCNF' },
-        { key: 'comparison_parameters', label: 'Comparison parameters', type: 'textarea', placeholder: 'Criteria or dimensions for comparison...' },
-        { key: 'examples', label: 'Examples', type: 'textarea', placeholder: 'Side-by-side examples...' }
+      'Socratic Dialogue / Critical Pedagogy': [
+        { key: 'guiding_questions', label: 'Probing / Guiding Questions', type: 'textarea', placeholder: 'Sequence of Socratic questions...' },
+        { key: 'critical_insights', label: 'Expected Critical Insights', type: 'textarea', placeholder: 'Conceptual breakthroughs expected...' }
+      ],
+      'Project-Based Learning': [
+        { key: 'project_focus', label: 'Project Concept / Scope', type: 'textarea', placeholder: 'Concept explained through mini-project...' },
+        { key: 'milestones', label: 'Design Steps & Expected Output', type: 'textarea', placeholder: 'Key milestones and deliverables...' }
+      ],
+      'Service Learning': [
+        { key: 'community_context', label: 'Community / Social Context', type: 'textarea', placeholder: 'Real-world community application...' },
+        { key: 'academic_linkage', label: 'Academic Concept Linkage', type: 'textarea', placeholder: 'Course concepts reinforced...' }
+      ],
+      'Studio / Workshop-Based Learning': [
+        { key: 'workshop_focus', label: 'Studio / Workshop Focus', type: 'textarea', placeholder: 'Creative or technical concept demonstrated...' },
+        { key: 'guided_practice', label: 'Guided Practice & Output', type: 'textarea', placeholder: 'Steps and expected student output...' }
+      ],
+      'Role Play and Dramatization': [
+        { key: 'scenario_roles', label: 'Scenario & Roles', type: 'textarea', placeholder: 'Situation and assigned student roles...' },
+        { key: 'concept_debrief', label: 'Concept Debrief & Takeaway', type: 'textarea', placeholder: 'Key concepts highlighted after role play...' }
+      ],
+      'Peer Teaching and Evaluation': [
+        { key: 'peer_topics', label: 'Subtopics for Peer Teaching', type: 'textarea', placeholder: 'Concepts explained by student peers...' },
+        { key: 'evaluation_focus', label: 'Peer Feedback & Synthesis', type: 'textarea', placeholder: 'Faculty synthesis and accuracy check...' }
+      ],
+      'Differentiated Instruction': [
+        { key: 'tiered_approach', label: 'Tiered Explanation Approach', type: 'textarea', placeholder: 'Varied explanations for diverse learners...' },
+        { key: 'support_scaffold', label: 'Scaffolding & Extension Tasks', type: 'textarea', placeholder: 'Support materials and challenge prompts...' }
+      ],
+      'Data-Driven Instruction': [
+        { key: 'diagnostic_data', label: 'Diagnostic / Performance Input', type: 'textarea', placeholder: 'Prior quiz/response gaps addressed...' },
+        { key: 'targeted_explanation', label: 'Targeted Concept Explanation', type: 'textarea', placeholder: 'Focused explanation addressing gaps...' }
       ]
     }
   },
   {
     id: 'presentation',
     number: 4,
-    title: 'Presentation / Demonstration',
+    title: 'Demonstration',
     timeRange: '25–35 minutes',
     durationMins: 10,
     icon: 'monitor-play',
     accent: 'violet',
-    prompt: 'What presentation or demonstration resource will you use?',
+    prompt: 'What hands-on demonstration will you conduct?',
     options: {
-      'PPT Presentation': [
-        { key: 'ppt_upload', label: 'PPT upload', type: 'file', placeholder: 'Attach PPT / PPTX / PDF deck...', accept: '.ppt,.pptx,.pdf' },
-        { key: 'num_slides', label: 'Number of slides', type: 'number', placeholder: 'e.g., 12' },
-        { key: 'key_points', label: 'Key points', type: 'textarea', placeholder: 'Summary of key slide points...' }
+      'Hands-on Lab / Practical Demonstration (Science & Computing)': [
+        { key: 'tools_software', label: 'Tools / Apparatus / Software Required', type: 'text', placeholder: 'e.g., MySQL Workbench, Spectrometer, Python IDLE...' },
+        { key: 'procedure_output', label: 'Hands-on Procedure & Expected Output', type: 'textarea', placeholder: 'Step-by-step live hands-on demonstration and expected result...' }
       ],
-      'Video Presentation': [
-        { key: 'video_source', label: 'Video URL / Upload', type: 'file_or_url', placeholder: 'Paste video URL or attach file...', accept: 'video/*,.mp4,.webm' },
-        { key: 'duration', label: 'Duration', type: 'text', placeholder: 'e.g., 6 minutes' },
-        { key: 'learning_points', label: 'Learning points', type: 'textarea', placeholder: 'Key takeaways highlighted from the video...' }
+      'Hands-on Experimental / Specimen Demonstration (Life & Physical Sciences)': [
+        { key: 'materials_specimens', label: 'Materials / Specimens Required', type: 'text', placeholder: 'e.g., Microscope slides, reagents, circuit board...' },
+        { key: 'observation_inference', label: 'Hands-on Observation & Inference', type: 'textarea', placeholder: 'What students observe and infer hands-on...' }
       ],
-      'Live Demonstration': [
-        { key: 'demo_topic', label: 'Demonstration topic', type: 'text', placeholder: 'Topic being demonstrated live...' },
-        { key: 'procedure', label: 'Procedure', type: 'textarea', placeholder: 'Step-by-step procedure...' },
-        { key: 'software_tools', label: 'Software / tools required', type: 'text', placeholder: 'Equipment or software needed...' }
+      'Hands-on Workshop / Studio Practice (Arts, Humanities & Design)': [
+        { key: 'activity_medium', label: 'Medium / Text / Studio Material Used', type: 'text', placeholder: 'e.g., Literary excerpt, storyboard sheet, editing suite...' },
+        { key: 'guided_output', label: 'Hands-on Guided Steps & Creative Output', type: 'textarea', placeholder: 'Practical walkthrough and expected student output...' }
       ],
-      'Diagram / Flowchart': [
-        { key: 'diagram_upload', label: 'Diagram upload', type: 'file', placeholder: 'Attach diagram or flowchart image/PDF...', accept: 'image/*,.pdf,.svg' },
-        { key: 'concepts_illustrated', label: 'Concepts illustrated', type: 'textarea', placeholder: 'Concepts depicted in the diagram...' },
-        { key: 'explanation_points', label: 'Explanation points', type: 'textarea', placeholder: 'Key walkthrough points for the diagram...' }
-      ],
-      'Simulation': [
-        { key: 'simulation_tool', label: 'Simulation tool', type: 'text', placeholder: 'e.g., PhET, Cisco Packet Tracer, MATLAB...' },
-        { key: 'parameters', label: 'Parameters', type: 'textarea', placeholder: 'Variables/parameters adjusted during simulation...' },
-        { key: 'expected_observations', label: 'Expected observations', type: 'textarea', placeholder: 'What students should observe...' }
-      ],
-      'Software Demonstration': [
-        { key: 'software_name', label: 'Software name', type: 'text', placeholder: 'e.g., MySQL Workbench' },
-        { key: 'demo_topic', label: 'Demonstration', type: 'text', placeholder: 'e.g., Creating Student and Course tables' },
-        { key: 'operations_demonstrated', label: 'Operations demonstrated', type: 'textarea', placeholder: 'Specific operations or commands demonstrated...' },
-        { key: 'expected_output', label: 'Expected output', type: 'textarea', placeholder: 'Expected result and student understanding...' }
-      ],
-      'Charts / Infographics': [
-        { key: 'resource_upload', label: 'Resource upload', type: 'file', placeholder: 'Attach chart or infographic...', accept: 'image/*,.pdf' },
-        { key: 'concepts_highlighted', label: 'Concepts highlighted', type: 'textarea', placeholder: 'Key data or concepts shown...' },
-        { key: 'interpretation_points', label: 'Interpretation points', type: 'textarea', placeholder: 'How to guide students in interpreting the visual...' }
+      'Hands-on Case / Data / Document Analysis (Commerce & Social Sciences)': [
+        { key: 'dataset_tool', label: 'Dataset / Financial Sheet / Case Tool', type: 'text', placeholder: 'e.g., Tally, Excel ledger, Census dataset, legal case...' },
+        { key: 'analytical_outcome', label: 'Hands-on Steps & Expected Outcome', type: 'textarea', placeholder: 'Live analytical steps demonstrated and key takeaway...' }
       ]
     }
   },
@@ -362,8 +383,8 @@ const DEFAULT_STAGE_DURATIONS = {
 const ALL_STAGE_ORDER = [
   { id: 'motivation', number: 1, title: 'Motivation' },
   { id: 'recapitulation', number: 2, title: 'Recapitulation' },
-  { id: 'lecture', number: 3, title: 'Lecture / Concept Explanation' },
-  { id: 'presentation', number: 4, title: 'Presentation / Demonstration' },
+  { id: 'lecture', number: 3, title: 'Lecture / Presentation / Concept Explanation' },
+  { id: 'presentation', number: 4, title: 'Demonstration' },
   { id: 'activity', number: 5, title: 'Student Activity' },
   { id: 'consolidation', number: 6, title: 'Consolidation' },
   { id: 'assessment', number: 7, title: 'Assessment / Assignment' }
@@ -1246,16 +1267,21 @@ class LessonPlanApp {
     this.render();
   }
 
-  onStageFieldChange(stageId, fieldKey, value) {
+  onStageFieldChange(stageId, fieldKey, value, shouldRender = false) {
     if (!this.activePlan.stages[stageId]) {
       this.activePlan.stages[stageId] = { selection: '', fields: {} };
     }
     if (!this.activePlan.stages[stageId].fields) {
       this.activePlan.stages[stageId].fields = {};
     }
+    const prev = this.activePlan.stages[stageId].fields[fieldKey];
     this.activePlan.stages[stageId].fields[fieldKey] = value;
     this.activePlan.updated_at = new Date().toISOString();
-    this.updateTimelineIndicators();
+    if (shouldRender || value === 'Other' || prev === 'Other') {
+      this.render();
+    } else {
+      this.updateTimelineIndicators();
+    }
   }
 
   onStageFileSelected(stageId, fieldKey, inputEl) {
@@ -1271,10 +1297,15 @@ class LessonPlanApp {
     this.render();
   }
 
-  onFormativeFieldChange(fieldKey, value) {
+  onFormativeFieldChange(fieldKey, value, shouldRender = false) {
+    const prev = this.activePlan.assessment.formative.fields[fieldKey];
     this.activePlan.assessment.formative.fields[fieldKey] = value;
     this.activePlan.updated_at = new Date().toISOString();
-    this.updateTimelineIndicators();
+    if (shouldRender || value === 'Other' || prev === 'Other') {
+      this.render();
+    } else {
+      this.updateTimelineIndicators();
+    }
   }
 
   toggleAssignmentSection(enabled) {
@@ -1292,10 +1323,15 @@ class LessonPlanApp {
     this.render();
   }
 
-  onAssignmentFieldChange(fieldKey, value) {
+  onAssignmentFieldChange(fieldKey, value, shouldRender = false) {
+    const prev = this.activePlan.assessment.assignment.fields[fieldKey];
     this.activePlan.assessment.assignment.fields[fieldKey] = value;
     this.activePlan.updated_at = new Date().toISOString();
-    this.updateTimelineIndicators();
+    if (shouldRender || value === 'Other' || prev === 'Other') {
+      this.render();
+    } else {
+      this.updateTimelineIndicators();
+    }
   }
 
   updateTimelineIndicators() {
@@ -1665,6 +1701,15 @@ class LessonPlanApp {
               >
                 ${totalAllocated} min
               </span>
+            </div>
+          </div>
+
+          <!-- Column Headings: Segment | Time Duration | Time Alloted -->
+          <div class="py-2 flex items-center justify-between gap-3 text-[10px] font-black uppercase tracking-wider text-slate-400 bg-slate-50/70 px-2 rounded-lg">
+            <span>Segment</span>
+            <div class="flex items-center gap-4 sm:gap-6">
+              <span class="hidden sm:inline">Time Duration</span>
+              <span class="w-24 text-center">Time Alloted</span>
             </div>
           </div>
 
@@ -2135,7 +2180,7 @@ class LessonPlanApp {
     `;
   }
 
-  renderFieldInput(field, value, onInputExpr, onFileExpr) {
+  renderFieldInput(field, value, onInputExpr, otherValue = '', onOtherInputExpr = '') {
     const safeVal = this.escapeHtml(value || '');
     const baseInputCls = 'w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition';
 
@@ -2162,31 +2207,26 @@ class LessonPlanApp {
       `;
     }
     if (field.type === 'select') {
+      const choices = [...(field.choices || [])];
+      if (!choices.includes('Other')) choices.push('Other');
       return `
-        <select
-          onchange="${onInputExpr}"
-          class="${baseInputCls} font-semibold"
-        >
-          <option value="">-- Select --</option>
-          ${(field.choices || []).map(ch => `<option value="${this.escapeHtml(ch)}" ${value === ch ? 'selected' : ''}>${this.escapeHtml(ch)}</option>`).join('')}
-        </select>
-      `;
-    }
-    if (field.type === 'file_or_url' || field.type === 'file') {
-      return `
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input
-            type="text"
-            value="${safeVal}"
-            oninput="${onInputExpr}"
-            placeholder="${this.escapeHtml(field.placeholder || '')}"
-            class="${baseInputCls} flex-1"
-          />
-          <label class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition">
-            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-            <span>Attach File</span>
-            <input type="file" accept="${this.escapeHtml(field.accept || '*/*')}" onchange="${onFileExpr}" class="hidden" />
-          </label>
+        <div class="space-y-2">
+          <select
+            onchange="${onInputExpr}"
+            class="${baseInputCls} font-semibold"
+          >
+            <option value="">-- Select --</option>
+            ${choices.map(ch => `<option value="${this.escapeHtml(ch)}" ${value === ch ? 'selected' : ''}>${this.escapeHtml(ch)}</option>`).join('')}
+          </select>
+          ${value === 'Other' && onOtherInputExpr ? `
+            <input
+              type="text"
+              value="${this.escapeHtml(otherValue || '')}"
+              oninput="${onOtherInputExpr}"
+              placeholder="Specify Other ${this.escapeHtml(field.label)}..."
+              class="${baseInputCls}"
+            />
+          ` : ''}
         </div>
       `;
     }
@@ -2204,7 +2244,18 @@ class LessonPlanApp {
   renderStandardStageCard(stage) {
     const stageState = this.activePlan.stages[stage.id] || { selection: '', fields: {} };
     const selectedOption = stageState.selection || '';
-    const fieldDefs = selectedOption ? (stage.options[selectedOption] || []) : [];
+    const otherFieldsFallback = stage.id === 'lecture'
+      ? [
+          { key: 'concepts_subtopics', label: 'Concepts & Subtopics', type: 'textarea', placeholder: 'Key concepts and subtopics covered...' },
+          { key: 'explanation_sequence', label: 'Explanation Sequence / Examples', type: 'textarea', placeholder: 'Step-by-step explanation and examples...' }
+        ]
+      : [
+          { key: 'description', label: 'Details / Description', type: 'textarea', placeholder: 'Describe your planned approach...' },
+          { key: 'expected_outcome', label: 'Expected Outcome / Response', type: 'textarea', placeholder: 'Expected student response or outcome...' }
+        ];
+    const fieldDefs = selectedOption === 'Other'
+      ? otherFieldsFallback
+      : (selectedOption ? (stage.options[selectedOption] || []) : []);
     const timingInfo = this.getStageTimingMap();
     const tInfo = timingInfo.map[stage.id];
     const enabled = tInfo.enabled;
@@ -2280,22 +2331,49 @@ class LessonPlanApp {
           ` : ''}
 
           <!-- Initial Dropdown Field -->
-          <div class="${!enabled ? 'opacity-50 pointer-events-none select-none' : ''}">
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
-              ${this.escapeHtml(stage.prompt)} <span class="text-rose-500">*</span>
-            </label>
-            <select
-              ${!enabled ? 'disabled' : ''}
-              onchange="lessonPlanApp.onStageSelectionChange('${stage.id}', this.value)"
-              class="w-full sm:max-w-md text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
-            >
-              <option value="">-- Select one strategy --</option>
-              ${Object.keys(stage.options).map(opt => `
-                <option value="${this.escapeHtml(opt)}" ${selectedOption === opt ? 'selected' : ''}>
-                  ${this.escapeHtml(opt)}
-                </option>
-              `).join('')}
-            </select>
+          <div class="${!enabled ? 'opacity-50 pointer-events-none select-none' : ''} grid grid-cols-1 ${stage.hasLearningResources ? 'md:grid-cols-2' : ''} gap-4">
+            <div>
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
+                ${this.escapeHtml(stage.prompt)} <span class="text-rose-500">*</span>
+              </label>
+              <select
+                ${!enabled ? 'disabled' : ''}
+                onchange="lessonPlanApp.onStageSelectionChange('${stage.id}', this.value)"
+                class="w-full ${stage.hasLearningResources ? '' : 'sm:max-w-md'} text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
+              >
+                <option value="">-- Select one strategy --</option>
+                ${Object.keys(stage.options).map(opt => `
+                  <option value="${this.escapeHtml(opt)}" ${selectedOption === opt ? 'selected' : ''}>
+                    ${this.escapeHtml(opt)}
+                  </option>
+                `).join('')}
+                <option value="Other" ${selectedOption === 'Other' ? 'selected' : ''}>Other</option>
+              </select>
+              ${enabled && selectedOption === 'Other' ? `
+                <input
+                  type="text"
+                  value="${this.escapeHtml((stageState.fields && stageState.fields._other_strategy) || '')}"
+                  oninput="lessonPlanApp.onStageFieldChange('${stage.id}', '_other_strategy', this.value)"
+                  placeholder="Specify Other strategy..."
+                  class="mt-2 w-full ${stage.hasLearningResources ? '' : 'sm:max-w-md'} text-xs sm:text-sm px-3.5 py-2 rounded-xl border border-indigo-300 bg-white text-slate-800 focus:outline-none focus:border-indigo-500"
+                />
+              ` : ''}
+            </div>
+
+            ${stage.hasLearningResources ? `
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Learning Resources <span class="text-rose-500">*</span>
+                </label>
+                ${this.renderFieldInput(
+                  { key: 'learning_resources', label: 'Learning Resources', type: 'select', choices: LEARNING_RESOURCES_OPTIONS },
+                  (stageState.fields && stageState.fields.learning_resources) || '',
+                  `lessonPlanApp.onStageFieldChange('${stage.id}', 'learning_resources', this.value, true)`,
+                  (stageState.fields && stageState.fields.learning_resources_other) || '',
+                  `lessonPlanApp.onStageFieldChange('${stage.id}', 'learning_resources_other', this.value)`
+                )}
+              </div>
+            ` : ''}
           </div>
 
           <!-- Dynamic Additional Fields -->
@@ -2307,15 +2385,16 @@ class LessonPlanApp {
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 ${fieldDefs.map(f => `
-                  <div class="${f.type === 'textarea' || f.type === 'file_or_url' || f.type === 'file' ? 'md:col-span-2' : ''}">
+                  <div class="${f.type === 'textarea' ? 'md:col-span-2' : ''}">
                     <label class="block text-xs font-bold text-slate-700 mb-1.5">
                       ${this.escapeHtml(f.label)}
                     </label>
                     ${this.renderFieldInput(
                       f,
                       (stageState.fields && stageState.fields[f.key]) || '',
-                      `lessonPlanApp.onStageFieldChange('${stage.id}', '${f.key}', this.value)`,
-                      `lessonPlanApp.onStageFileSelected('${stage.id}', '${f.key}', this)`
+                      `lessonPlanApp.onStageFieldChange('${stage.id}', '${f.key}', this.value, ${f.type === 'select' ? 'true' : 'false'})`,
+                      (stageState.fields && stageState.fields[f.key + '_other']) || '',
+                      `lessonPlanApp.onStageFieldChange('${stage.id}', '${f.key}_other', this.value)`
                     )}
                   </div>
                 `).join('')}
@@ -2335,8 +2414,12 @@ class LessonPlanApp {
     const asst = this.activePlan.assessment;
     const fState = asst.formative || { selection: '', fields: {} };
     const aState = asst.assignment || { selection: 'Assignment', fields: {} };
-    const fFields = fState.selection ? (STAGE7_FORMATIVE_OPTIONS[fState.selection] || []) : [];
-    const aFields = aState.selection ? (STAGE7_ASSIGNMENT_OPTIONS[aState.selection] || []) : [];
+    const other7Fields = [
+      { key: 'description', label: 'Details / Questions', type: 'textarea', placeholder: 'Describe the activity or questions...' },
+      { key: 'evaluation_criteria', label: 'Expected Outcome / Criteria', type: 'textarea', placeholder: 'Expected response and evaluation criteria...' }
+    ];
+    const fFields = fState.selection === 'Other' ? other7Fields : (fState.selection ? (STAGE7_FORMATIVE_OPTIONS[fState.selection] || []) : []);
+    const aFields = aState.selection === 'Other' ? other7Fields : (aState.selection ? (STAGE7_ASSIGNMENT_OPTIONS[aState.selection] || []) : []);
     const timingInfo = this.getStageTimingMap();
     const tInfo = timingInfo.map.assessment;
     const enabled = tInfo.enabled;
@@ -2422,7 +2505,17 @@ class LessonPlanApp {
                     ${this.escapeHtml(opt)}
                   </option>
                 `).join('')}
+                <option value="Other" ${fState.selection === 'Other' ? 'selected' : ''}>Other</option>
               </select>
+              ${enabled && fState.selection === 'Other' ? `
+                <input
+                  type="text"
+                  value="${this.escapeHtml((fState.fields && fState.fields._other_strategy) || '')}"
+                  oninput="lessonPlanApp.onFormativeFieldChange('_other_strategy', this.value)"
+                  placeholder="Specify Other assessment activity..."
+                  class="mt-2 w-full text-xs sm:text-sm px-3.5 py-2 rounded-xl border border-indigo-300 bg-white text-slate-800 focus:outline-none focus:border-indigo-500"
+                />
+              ` : ''}
             </div>
 
             ${enabled && fState.selection ? `
@@ -2433,8 +2526,9 @@ class LessonPlanApp {
                     ${this.renderFieldInput(
                       f,
                       (fState.fields && fState.fields[f.key]) || '',
-                      `lessonPlanApp.onFormativeFieldChange('${f.key}', this.value)`,
-                      ''
+                      `lessonPlanApp.onFormativeFieldChange('${f.key}', this.value, ${f.type === 'select' ? 'true' : 'false'})`,
+                      (fState.fields && fState.fields[f.key + '_other']) || '',
+                      `lessonPlanApp.onFormativeFieldChange('${f.key}_other', this.value)`
                     )}
                   </div>
                 `).join('')}
@@ -2478,7 +2572,17 @@ class LessonPlanApp {
                       ${this.escapeHtml(opt)}
                     </option>
                   `).join('')}
+                  <option value="Other" ${aState.selection === 'Other' ? 'selected' : ''}>Other</option>
                 </select>
+                ${aState.selection === 'Other' ? `
+                  <input
+                    type="text"
+                    value="${this.escapeHtml((aState.fields && aState.fields._other_strategy) || '')}"
+                    oninput="lessonPlanApp.onAssignmentFieldChange('_other_strategy', this.value)"
+                    placeholder="Specify Other assignment type..."
+                    class="mt-2 w-full text-xs sm:text-sm px-3.5 py-2 rounded-xl border border-indigo-300 bg-white text-slate-800 focus:outline-none focus:border-indigo-500"
+                  />
+                ` : ''}
               </div>
 
               <div class="space-y-3.5 pt-1 animate-fadeIn">
@@ -2488,8 +2592,9 @@ class LessonPlanApp {
                     ${this.renderFieldInput(
                       f,
                       (aState.fields && aState.fields[f.key]) || '',
-                      `lessonPlanApp.onAssignmentFieldChange('${f.key}', this.value)`,
-                      ''
+                      `lessonPlanApp.onAssignmentFieldChange('${f.key}', this.value, ${f.type === 'select' ? 'true' : 'false'})`,
+                      (aState.fields && aState.fields[f.key + '_other']) || '',
+                      `lessonPlanApp.onAssignmentFieldChange('${f.key}_other', this.value)`
                     )}
                   </div>
                 `).join('')}
@@ -2944,7 +3049,27 @@ class LessonPlanApp {
     const renderStagePrintRows = (stage) => {
       const st = plan.stages[stage.id] || { selection: '', fields: {} };
       const tInfo = timingInfo.map[stage.id];
-      const fieldDefs = st.selection ? (stage.options[st.selection] || []) : [];
+      const otherFieldsFallback = stage.id === 'lecture'
+        ? [
+            { key: 'concepts_subtopics', label: 'Concepts & Subtopics' },
+            { key: 'explanation_sequence', label: 'Explanation Sequence / Examples' }
+          ]
+        : [
+            { key: 'description', label: 'Details / Description' },
+            { key: 'expected_outcome', label: 'Expected Outcome / Response' }
+          ];
+      const fieldDefs = st.selection === 'Other'
+        ? otherFieldsFallback
+        : (st.selection ? (stage.options[st.selection] || []) : []);
+      const displayStrategy = st.selection === 'Other' && st.fields && st.fields._other_strategy
+        ? `Other: ${st.fields._other_strategy}`
+        : (st.selection || 'Not Selected');
+      const lrVal = st.fields && st.fields.learning_resources
+        ? (st.fields.learning_resources === 'Other' && st.fields.learning_resources_other
+            ? `Other: ${st.fields.learning_resources_other}`
+            : st.fields.learning_resources)
+        : '';
+
       if (!tInfo.enabled) {
         return `
           <div class="border border-slate-200 rounded-xl overflow-hidden print-break-inside-avoid opacity-70">
@@ -2962,12 +3087,21 @@ class LessonPlanApp {
               ${stage.number}. ${this.escapeHtml(stage.title)} <span class="text-indigo-800 font-bold">(${this.escapeHtml(tInfo.rangeLabel)} • ${tInfo.mins} min)</span>
             </div>
             <div class="text-xs font-extrabold text-indigo-900">
-              ${this.escapeHtml(st.selection || 'Not Selected')}
+              ${this.escapeHtml(displayStrategy)}
             </div>
           </div>
           <div class="p-3.5 text-xs space-y-2">
+            ${stage.hasLearningResources && lrVal ? `
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 border-b border-slate-100 pb-1.5">
+                <div class="font-bold text-slate-600">Learning Resources:</div>
+                <div class="sm:col-span-2 text-slate-900 font-semibold">${this.escapeHtml(lrVal)}</div>
+              </div>
+            ` : ''}
             ${fieldDefs.length ? fieldDefs.map(f => {
-              const val = (st.fields && st.fields[f.key]) || '—';
+              let val = (st.fields && st.fields[f.key]) || '—';
+              if (val === 'Other' && st.fields && st.fields[f.key + '_other']) {
+                val = `Other: ${st.fields[f.key + '_other']}`;
+              }
               return `
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 border-b border-slate-100 pb-1.5 last:border-0 last:pb-0">
                   <div class="font-bold text-slate-600">${this.escapeHtml(f.label)}:</div>
@@ -3104,8 +3238,11 @@ class LessonPlanApp {
           </div>
 
           <div class="pt-8 grid grid-cols-2 gap-8 text-xs font-bold text-slate-700">
-            <div>Signature of Faculty Member</div>
-            <div class="text-right">Signature of Head of Department (HOD)</div>
+            <div>
+              <div>Authorized by Head of the Department</div>
+              <div class="mt-1 font-semibold text-slate-600">Date: ${new Date().toLocaleDateString('en-GB')}</div>
+            </div>
+            <div class="text-right">Signature of Faculty Member</div>
           </div>
         </div>
       </div>
