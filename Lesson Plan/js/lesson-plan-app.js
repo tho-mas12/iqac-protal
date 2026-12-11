@@ -432,6 +432,10 @@ class LessonPlanApp {
     if (!this.activePlan.department_name) {
       this.activePlan.department_name = this.selectedDept;
     }
+    if (this.isSuperAdmin()) {
+      this.viewMode = 'admin';
+      await this.fetchServerPlans();
+    }
     this.render();
   }
 
@@ -602,7 +606,12 @@ class LessonPlanApp {
       this.loginError = '';
       this.sessionConflictMessage = '';
       this.applyUserToActivePlan();
-      await this.fetchMyPlans();
+      if (this.isSuperAdmin()) {
+        this.viewMode = 'admin';
+        await this.fetchServerPlans();
+      } else {
+        await this.fetchMyPlans();
+      }
       this.render();
       this.showToast(`Welcome, ${(this.currentUser && (this.currentUser.name || this.currentUser.username)) || 'User'}!`, 'success');
     } catch (e) {
@@ -1773,6 +1782,23 @@ class LessonPlanApp {
         <span class="hidden sm:inline">Logout</span>
       </button>
     ` : '';
+
+    const isAdminHeader = this.isSuperAdmin() || this.viewMode === 'admin';
+
+    if (isAdminHeader) {
+      el.innerHTML = `
+        <button
+          type="button"
+          onclick="lessonPlanApp.fetchServerPlans().then(() => lessonPlanApp.setViewMode('admin'))"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-indigo-600 text-white shadow-sm"
+        >
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>Admin Panel</span>
+        </button>
+        ${userBadgeHtml}
+      `;
+      return;
+    }
 
     el.innerHTML = `
       <span id="completion-progress-badge" class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-extrabold text-indigo-900">
@@ -3527,11 +3553,11 @@ class LessonPlanApp {
         <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 no-print">
           <button
             type="button"
-            onclick="lessonPlanApp.setViewMode('form')"
+            onclick="lessonPlanApp.setViewMode('${this.isSuperAdmin() ? 'admin' : 'form'}')"
             class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            <span>Back to Lesson Builder</span>
+            <span>${this.isSuperAdmin() ? 'Back to Admin Panel' : 'Back to Lesson Builder'}</span>
           </button>
           <button
             type="button"
