@@ -1,4 +1,4 @@
-// 60-Minute Lesson Plan Portal
+// Lesson Plan Portal
 // St. Joseph's College (Autonomous), Tiruchirappalli - IQAC
 // Academic Year 2026-2027
 
@@ -647,9 +647,13 @@ class LessonPlanApp {
 
     this.activePlan.course_code = match.course_code;
     this.activePlan.course_title = match.course_title || '';
-    const progParts = [match.programme, match.year_class ? `(${match.year_class})` : ''].filter(Boolean);
-    this.activePlan.programme = progParts.join(' ');
-    this.activePlan.semester = match.semester || '';
+    this.activePlan.programme = match.programme || '';
+    this.activePlan.year_class = match.year_class || this.activePlan.year_class || '';
+    const semNum = parseInt(match.semester_num, 10);
+    if (semNum === 2) this.activePlan.semester = 'II';
+    else if (semNum === 4) this.activePlan.semester = 'IV';
+    else if (semNum === 6) this.activePlan.semester = 'VI';
+    else if (match.semester) this.activePlan.semester = match.semester;
     this.activePlan.credits = match.credits || '';
     this.activePlan.course_hours = match.hours || '';
     this.activePlan.fetched_cos = Array.isArray(match.cos) ? match.cos : [];
@@ -672,6 +676,51 @@ class LessonPlanApp {
       this.showToast(`Fetched ${match.course_code}: ${match.course_title}`, 'success');
     }
     return true;
+  }
+
+  getDepartmentProgrammes(deptName) {
+    const dept = (deptName || this.selectedDept || '').trim();
+    const specialMap = {
+      'Computer Science': ['B.Sc. Computer Science', 'MCA (Master of Computer Applications)'],
+      'Information Technology': ['B.C.A (Computer Applications)', 'M.Sc. Computer Science'],
+      'Commerce': ['B.Com. Commerce', 'M.Com. Commerce'],
+      'Commerce CA': ['B.Com. Commerce with Computer Applications', 'M.Com. Commerce Computer Applications'],
+      'Commerce Business Analytics': ['B.Com. Business Analytics'],
+      'Commerce Honours': ['B.Com. Honours'],
+      'Commerce Strategic Finance': ['B.Com. Strategic Finance'],
+      'Mathematics': ['B.Sc. Mathematics', 'M.Sc. Mathematics'],
+      'Physics': ['B.Sc. Physics', 'M.Sc. Physics'],
+      'Chemistry': ['B.Sc. Chemistry', 'M.Sc. Chemistry'],
+      'Botany': ['B.Sc. Botany', 'M.Sc. Botany'],
+      'Biotechnology': ['B.Sc. Biotechnology', 'M.Sc. Biotechnology'],
+      'Biochemistry': ['M.Sc. Biochemistry'],
+      'Data Science': ['M.Sc. Data Science'],
+      'Artificial Intelligence': ['B.Sc. Artificial Intelligence and Machine Learning', 'M.Sc. Artificial Intelligence'],
+      'Economics': ['B.A. Economics', 'M.A. Economics'],
+      'English': ['B.A. English', 'M.A. English'],
+      'History': ['B.A. History', 'M.A. History'],
+      'Tamil': ['B.A. Tamil', 'M. A. Tamil'],
+      'BBA': ['B.B.A (Business Administration)'],
+      'B.Voc SD & SA': ['B.Voc. Software Development & System Administration', 'B.Voc. SD & SA'],
+      'Visual Communication': ['B.Sc. Visual Communication', 'B.Voc. Viscom Technology', 'M.Sc. Visual Communication'],
+      'Electronics': ['B.Sc. Electronics', 'M.Sc. Electronics'],
+      'Counselling Psy': ['M.Sc. Counselling Psychology'],
+      'HRM': ['M.A. Human Resource Management'],
+      'Physical Education': ['B.Sc. Physical Education'],
+      'Human Excellence': ['Human Excellence & Value Education']
+    };
+    const set = new Set(specialMap[dept] || []);
+    const deptCourses = this.getDepartmentCourses(dept);
+    deptCourses.forEach(c => {
+      if (c.programme) set.add(c.programme.trim());
+    });
+    return Array.from(set).filter(Boolean);
+  }
+
+  isUGProgramme(prog) {
+    const p = (prog || '').trim();
+    if (!p) return true;
+    return !p.startsWith('M.') && !p.includes('MCA') && !p.includes('Master') && !p.includes('Post');
   }
 
   getDepartmentCourses(deptName) {
@@ -772,7 +821,10 @@ class LessonPlanApp {
       faculty_name: '',
       course_code: '',
       course_title: '',
+      semester: 'II',
       programme: '',
+      year_class: '',
+      section: '',
       unit_topic: '',
       lesson_date: new Date().toISOString().slice(0, 10),
       day_order: 'A',
@@ -1056,7 +1108,7 @@ class LessonPlanApp {
     this.activePlan.stage_durations = { ...DEFAULT_STAGE_DURATIONS };
     this.activePlan.updated_at = new Date().toISOString();
     this.render();
-    this.showToast('Applied standard 60-minute split (5-5-15-10-10-5-10)', 'info');
+    this.showToast('Applied default splitup (5-5-15-10-10-5-10)', 'info');
   }
 
   clearAllTimings() {
@@ -1191,7 +1243,7 @@ class LessonPlanApp {
     this.selectedDept = this.activePlan.department_name;
     this.viewMode = 'form';
     this.render();
-    this.showToast('Loaded Normalization 60-minute Lesson Plan example!', 'info');
+    this.showToast('Loaded Normalization Lesson Plan example!', 'info');
   }
 
   createNewPlan() {
@@ -1514,7 +1566,7 @@ class LessonPlanApp {
             <i data-lucide="timer" class="w-4 h-4 text-indigo-600"></i>
             <div>
               <h2 class="text-sm font-black text-slate-900">Class Duration &amp; Stage Timings</h2>
-              <p class="text-[11px] text-slate-500 font-medium">Enter minutes (&gt; 0) for each stage to enable its question. Total must equal 60 min.</p>
+              <p class="text-[11px] text-slate-500 font-medium">Enter minutes (&gt; 0) for each stage to enable its question. <span class="text-indigo-700 font-bold">Note: To customize, change timing</span></p>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -1526,7 +1578,7 @@ class LessonPlanApp {
               onclick="lessonPlanApp.applyDefaultTimings()"
               class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer transition"
             >
-              Standard 60-min Split
+              Default Splitup
             </button>
             <button
               type="button"
@@ -1700,7 +1752,7 @@ class LessonPlanApp {
               <div class="text-[11px] uppercase tracking-widest font-bold text-indigo-200">Internal Quality Assurance Cell (IQAC)</div>
               <div class="text-lg sm:text-2xl font-black tracking-tight">St. Joseph’s College (Autonomous), Tiruchirappalli</div>
               <div class="text-xs sm:text-sm font-extrabold text-amber-300 tracking-wide">
-                60-MINUTE LESSON PLAN BUILDER – ACADEMIC YEAR 2026–2027
+                LESSON PLAN BUILDER – ACADEMIC YEAR 2026–2027
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -1816,17 +1868,124 @@ class LessonPlanApp {
                 class="w-full text-xs px-3 py-2 rounded-xl bg-white font-semibold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
               />
             </div>
+
+            <!-- Semester *, Programme *, Year and Class *, Section (Same as Course Plan) -->
             <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Programme / Class</label>
-              <input
-                type="text"
-                value="${this.escapeHtml(plan.programme)}"
-                oninput="lessonPlanApp.updateMetaField('programme', this.value)"
-                placeholder="e.g., III B.Sc. Computer Science"
-                class="w-full text-xs px-3 py-2 rounded-xl bg-white font-semibold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
-              />
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Semester *</label>
+              <select
+                id="lp-semester-select"
+                onchange="lessonPlanApp.updateMetaField('semester', this.value)"
+                class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+              >
+                <option value="II" ${plan.semester === 'II' || plan.semester === 'Semester II' ? 'selected' : ''}>II</option>
+                <option value="IV" ${plan.semester === 'IV' || plan.semester === 'Semester IV' ? 'selected' : ''}>IV</option>
+                <option value="VI" ${plan.semester === 'VI' || plan.semester === 'Semester VI' ? 'selected' : ''}>VI</option>
+              </select>
             </div>
-            <div class="sm:col-span-2">
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Programme *</label>
+              ${(() => {
+                const progs = this.getDepartmentProgrammes(plan.department_name);
+                const hasProg = !plan.programme || progs.includes(plan.programme);
+                return `
+                  <select
+                    id="lp-programme-select"
+                    onchange="lessonPlanApp.updateMetaField('programme', this.value); lessonPlanApp.render();"
+                    class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+                  >
+                    <option value="">-- Select Programme --</option>
+                    ${!hasProg ? `<option value="${this.escapeHtml(plan.programme)}" selected>${this.escapeHtml(plan.programme)}</option>` : ''}
+                    ${progs.map(p => `<option value="${this.escapeHtml(p)}" ${plan.programme === p ? 'selected' : ''}>${this.escapeHtml(p)}</option>`).join('')}
+                  </select>
+                `;
+              })()}
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Year and Class *</label>
+              ${(() => {
+                const isUG = this.isUGProgramme(plan.programme);
+                const ycOpts = isUG ? ['I UG', 'II UG', 'III UG'] : ['I PG', 'II PG'];
+                const hasYc = !plan.year_class || ycOpts.includes(plan.year_class);
+                return `
+                  <select
+                    id="lp-year-class-select"
+                    onchange="lessonPlanApp.updateMetaField('year_class', this.value)"
+                    class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+                  >
+                    <option value="">-- Choose Year &amp; Class --</option>
+                    ${!hasYc ? `<option value="${this.escapeHtml(plan.year_class)}" selected>${this.escapeHtml(plan.year_class)}</option>` : ''}
+                    ${ycOpts.map(y => `<option value="${y}" ${plan.year_class === y ? 'selected' : ''}>${y}</option>`).join('')}
+                  </select>
+                `;
+              })()}
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Section</label>
+              <select
+                id="lp-section-select"
+                onchange="lessonPlanApp.updateMetaField('section', this.value)"
+                class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+              >
+                <option value="">-- Choose Section --</option>
+                ${['N/A', 'Shift I - Section A', 'Shift I - Section B', 'Shift II - Section A', 'Shift II - Section B', 'Shift II - Section C', 'Shift II - Section D'].map(s => `<option value="${s}" ${plan.section === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="sm:col-span-2 lg:col-span-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Handling Date</label>
+                <input
+                  type="date"
+                  value="${this.escapeHtml(plan.lesson_date)}"
+                  oninput="lessonPlanApp.updateMetaField('lesson_date', this.value)"
+                  class="w-full text-xs px-2.5 py-2 rounded-xl bg-white font-semibold border border-indigo-200 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Day Order</label>
+                <select
+                  id="lp-day-order-select"
+                  onchange="lessonPlanApp.updateMetaField('day_order', this.value)"
+                  class="w-full text-xs px-2.5 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none"
+                >
+                  ${['A', 'B', 'C', 'D', 'E', 'F'].map(d => `<option value="${d}" ${(plan.day_order || 'A') === d ? 'selected' : ''}>${d}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Hour</label>
+                <select
+                  onchange="lessonPlanApp.updateMetaField('hour_slot', this.value)"
+                  class="w-full text-xs px-2.5 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none"
+                >
+                  ${['Hour 1', 'Hour 2', 'Hour 3', 'Hour 4', 'Hour 5'].map(h => `<option value="${h}" ${plan.hour_slot === h ? 'selected' : ''}>${h}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Syllabus Unit Picker, Lesson Topic / Unit Subtopic (below Unit Picker), and Applicable Course Outcomes (one view, no separate scroll) -->
+          <div class="mt-4 pt-3.5 border-t border-white/15 space-y-3 text-xs">
+            ${plan.fetched_units && plan.fetched_units.length ? `
+              <div class="bg-white/10 rounded-xl p-3 border border-white/15 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-black uppercase tracking-wider text-amber-300">Syllabus Unit Picker</span>
+                  <span class="text-[10px] font-bold text-indigo-100">${this.escapeHtml(plan.semester || '')}${plan.credits ? ' • ' + this.escapeHtml(plan.credits) + ' Credits' : ''}${plan.course_hours ? ' • ' + this.escapeHtml(plan.course_hours) + ' Hrs/Wk' : ''}</span>
+                </div>
+                <select
+                  onchange="lessonPlanApp.onSyllabusUnitSelect(this.value)"
+                  class="w-full text-xs px-2.5 py-1.5 rounded-lg bg-white text-slate-900 font-bold focus:outline-none"
+                >
+                  <option value="">-- Pick a Syllabus Unit to fill Lesson Topic --</option>
+                  ${plan.fetched_units.map((u, idx) => `
+                    <option value="${idx}" ${plan.selected_unit === u.unit ? 'selected' : ''}>
+                      ${this.escapeHtml(u.unit || `Unit ${idx + 1}`)}: ${this.escapeHtml((u.title || u.topics || '').replace(/\s+/g, ' ').trim().slice(0, 75))}
+                    </option>
+                  `).join('')}
+                </select>
+              </div>
+            ` : ''}
+
+            <div class="text-slate-900">
               <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Lesson Topic / Unit Subtopic</label>
               <input
                 type="text"
@@ -1836,106 +1995,53 @@ class LessonPlanApp {
                 class="w-full text-xs px-3 py-2 rounded-xl bg-white font-semibold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
               />
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Date</label>
-                <input
-                  type="date"
-                  value="${this.escapeHtml(plan.lesson_date)}"
-                  oninput="lessonPlanApp.updateMetaField('lesson_date', this.value)"
-                  class="w-full text-xs px-2 py-2 rounded-xl bg-white font-semibold border border-indigo-200 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Day Order</label>
-                <select
-                  id="lp-day-order-select"
-                  onchange="lessonPlanApp.updateMetaField('day_order', this.value)"
-                  class="w-full text-xs px-2 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none"
-                >
-                  ${['A', 'B', 'C', 'D', 'E', 'F'].map(d => `<option value="${d}" ${(plan.day_order || 'A') === d ? 'selected' : ''}>${d}</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Hour</label>
-                <select
-                  onchange="lessonPlanApp.updateMetaField('hour_slot', this.value)"
-                  class="w-full text-xs px-2 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none"
-                >
-                  ${['Hour 1', 'Hour 2', 'Hour 3', 'Hour 4', 'Hour 5'].map(h => `<option value="${h}" ${plan.hour_slot === h ? 'selected' : ''}>${h}</option>`).join('')}
-                </select>
-              </div>
-            </div>
-          </div>
 
-          ${(plan.fetched_units && plan.fetched_units.length) || (plan.fetched_cos && plan.fetched_cos.length) ? `
-            <div class="mt-4 pt-3.5 border-t border-white/15 grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
-              ${plan.fetched_units && plan.fetched_units.length ? `
-                <div class="bg-white/10 rounded-xl p-3 border border-white/15 space-y-1.5">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-300">Syllabus Unit Picker</span>
-                    <span class="text-[10px] font-bold text-indigo-100">${this.escapeHtml(plan.semester || '')}${plan.credits ? ' • ' + this.escapeHtml(plan.credits) + ' Credits' : ''}${plan.course_hours ? ' • ' + this.escapeHtml(plan.course_hours) + ' Hrs/Wk' : ''}</span>
-                  </div>
-                  <select
-                    onchange="lessonPlanApp.onSyllabusUnitSelect(this.value)"
-                    class="w-full text-xs px-2.5 py-1.5 rounded-lg bg-white text-slate-900 font-bold focus:outline-none"
-                  >
-                    <option value="">-- Pick a Syllabus Unit to fill Lesson Topic --</option>
-                    ${plan.fetched_units.map((u, idx) => `
-                      <option value="${idx}" ${plan.selected_unit === u.unit ? 'selected' : ''}>
-                        ${this.escapeHtml(u.unit || `Unit ${idx + 1}`)}: ${this.escapeHtml((u.title || u.topics || '').replace(/\s+/g, ' ').trim().slice(0, 75))}
-                      </option>
-                    `).join('')}
-                  </select>
+            ${plan.fetched_cos && plan.fetched_cos.length ? `
+              <div class="bg-white/10 rounded-xl p-3 border border-white/15 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-black uppercase tracking-wider text-emerald-300">Applicable Course Outcomes (Select Multiple)</span>
+                  <span id="selected-co-count" class="text-[10px] font-extrabold text-amber-200">
+                    ${(plan.selected_cos || []).length} selected
+                  </span>
                 </div>
-              ` : ''}
-              ${plan.fetched_cos && plan.fetched_cos.length ? `
-                <div class="bg-white/10 rounded-xl p-3 border border-white/15 space-y-2">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-black uppercase tracking-wider text-emerald-300">Course Outcomes (COs) — Select Applicable</span>
-                    <span id="selected-co-count" class="text-[10px] font-extrabold text-amber-200">
-                      ${(plan.selected_cos || []).length} selected
-                    </span>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-1">
-                    ${plan.fetched_cos.map(co => {
-                      const isChecked = (plan.selected_cos || []).includes(co.code);
-                      return `
-                        <label class="flex items-start gap-2 p-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer transition">
-                          <input
-                            type="checkbox"
-                            data-co-checkbox="${this.escapeHtml(co.code)}"
-                            ${isChecked ? 'checked' : ''}
-                            onchange="lessonPlanApp.toggleCourseOutcome('${this.escapeHtml(co.code)}', this.checked)"
-                            class="mt-0.5 w-3.5 h-3.5 rounded text-emerald-400 focus:ring-emerald-400 cursor-pointer shrink-0"
-                          />
-                          <div class="leading-snug min-w-0">
-                            <div class="text-[11px] font-black text-white">
-                              ${this.escapeHtml(co.code)}${co.k_level ? ` <span class="text-emerald-300 font-bold">(${this.escapeHtml(co.k_level)})</span>` : ''}
-                            </div>
-                            <div class="text-[10px] text-indigo-100 line-clamp-2" title="${this.escapeHtml(co.outcome || '')}">
-                              ${this.escapeHtml(co.outcome || '')}
-                            </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  ${plan.fetched_cos.map(co => {
+                    const isChecked = (plan.selected_cos || []).includes(co.code);
+                    return `
+                      <label class="flex items-start gap-2 p-2.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer transition">
+                        <input
+                          type="checkbox"
+                          data-co-checkbox="${this.escapeHtml(co.code)}"
+                          ${isChecked ? 'checked' : ''}
+                          onchange="lessonPlanApp.toggleCourseOutcome('${this.escapeHtml(co.code)}', this.checked)"
+                          class="mt-0.5 w-3.5 h-3.5 rounded text-emerald-400 focus:ring-emerald-400 cursor-pointer shrink-0"
+                        />
+                        <div class="leading-snug min-w-0">
+                          <div class="text-[11px] font-black text-white">
+                            ${this.escapeHtml(co.code)}${co.k_level ? ` <span class="text-emerald-300 font-bold">(${this.escapeHtml(co.k_level)})</span>` : ''}
                           </div>
-                        </label>
-                      `;
-                    }).join('')}
-                  </div>
+                          <div class="text-[10px] text-indigo-100">
+                            ${this.escapeHtml(co.outcome || '')}
+                          </div>
+                        </div>
+                      </label>
+                    `;
+                  }).join('')}
                 </div>
-              ` : ''}
-            </div>
-          ` : ''}
+              </div>
+            ` : ''}
+          </div>
         </div>
 
         <!-- Class Duration & Stage Timing Allocation -->
         ${this.renderTimingAllocationCard(timingInfo)}
 
-        <!-- 60-Minute Timeline Bar + Layout Switcher -->
+        <!-- Timeline Bar + Layout Switcher -->
         <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <i data-lucide="clock" class="w-4 h-4 text-indigo-600"></i>
-              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">60-Minute Lesson Flow</span>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Lesson Flow</span>
             </div>
             <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
               <button
@@ -2845,7 +2951,7 @@ class LessonPlanApp {
           <div class="text-center space-y-1 border-b-2 border-slate-800 pb-3">
             <h1 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Internal Quality Assurance Cell (IQAC)</h1>
             <h2 class="text-lg font-black text-slate-900">St. Joseph’s College (Autonomous), Tiruchirappalli</h2>
-            <h3 class="text-sm font-extrabold text-indigo-900">${timingInfo.totalAllocated || timingInfo.targetDuration}-MINUTE LESSON PLAN – ACADEMIC YEAR 2026–2027</h3>
+            <h3 class="text-sm font-extrabold text-indigo-900">LESSON PLAN – ACADEMIC YEAR 2026–2027</h3>
           </div>
 
           <!-- Metadata Table -->
@@ -2860,14 +2966,18 @@ class LessonPlanApp {
               <tr class="border-b border-slate-300">
                 <td class="p-2 font-bold bg-slate-50 border-r border-slate-300">Course Code &amp; Title:</td>
                 <td class="p-2 border-r border-slate-300 font-semibold">${this.escapeHtml((plan.course_code ? plan.course_code + ' – ' : '') + (plan.course_title || '—'))}</td>
-                <td class="p-2 font-bold bg-slate-50 border-r border-slate-300">Programme / Class:</td>
-                <td class="p-2">${this.escapeHtml(plan.programme || '—')}</td>
+                <td class="p-2 font-bold bg-slate-50 border-r border-slate-300">Semester / Programme:</td>
+                <td class="p-2">${this.escapeHtml((plan.semester ? 'Sem ' + plan.semester + ' • ' : '') + (plan.programme || '—'))}</td>
+              </tr>
+              <tr class="border-b border-slate-300">
+                <td class="p-2 font-bold bg-slate-50 border-r border-slate-300">Year &amp; Class / Section:</td>
+                <td class="p-2 border-r border-slate-300">${this.escapeHtml((plan.year_class || '—') + (plan.section ? ' • ' + plan.section : ''))}</td>
+                <td class="p-2 font-bold bg-slate-50 border-r border-slate-300">Handling Date, Day Order &amp; Hour:</td>
+                <td class="p-2">${this.escapeHtml(plan.lesson_date || '—')} • ${this.escapeHtml(plan.day_order || '—')} (${this.escapeHtml(plan.hour_slot || '')})</td>
               </tr>
               <tr class="border-b border-slate-300">
                 <td class="p-2 font-bold bg-slate-50 border-r border-slate-300">Lesson Topic:</td>
-                <td class="p-2 border-r border-slate-300 font-bold text-indigo-950">${this.escapeHtml(plan.unit_topic || '—')}</td>
-                <td class="p-2 font-bold bg-slate-50 border-r border-slate-300">Date, Day Order &amp; Hour:</td>
-                <td class="p-2">${this.escapeHtml(plan.lesson_date || '—')} • ${this.escapeHtml(plan.day_order || '—')} (${this.escapeHtml(plan.hour_slot || '')})</td>
+                <td colspan="3" class="p-2 font-bold text-indigo-950">${this.escapeHtml(plan.unit_topic || '—')}</td>
               </tr>
               ${(plan.selected_cos && plan.selected_cos.length) ? `
                 <tr>
