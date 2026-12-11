@@ -7,6 +7,38 @@ define('LP_DB_NAME', 'iqac_lesson_plan');
 define('LP_DB_USER', 'iqac_user');
 define('LP_DB_PASS', 'sjcIQAC-portal26');
 
+function getAuthenticatedIQACUser() {
+    $cookieHeader = $_SERVER['HTTP_COOKIE'] ?? '';
+    if (empty($cookieHeader)) {
+        return null;
+    }
+
+    $ctx = stream_context_create([
+        'http' => [
+            'method' => 'GET',
+            'header' => "Cookie: " . $cookieHeader . "\r\nAccept: application/json\r\n",
+            'timeout' => 5,
+            'ignore_errors' => true
+        ]
+    ]);
+
+    $resp = @file_get_contents('http://127.0.0.1:3000/api/auth/me', false, $ctx);
+    if ($resp === false) {
+        return null;
+    }
+    $json = json_decode($resp, true);
+    if (is_array($json) && !empty($json['authenticated']) && !empty($json['user'])) {
+        return $json['user'];
+    }
+    return null;
+}
+
+function isSuperAdminUser($user) {
+    if (!is_array($user)) return false;
+    $role = strtoupper((string)($user['role'] ?? ''));
+    return in_array($role, ['ADMIN', 'DIRECTOR', 'ADMINISTRATOR'], true);
+}
+
 function getLessonPlanPDO() {
     static $pdo = null;
     if ($pdo === null) {
@@ -24,7 +56,11 @@ function formatStageFields($fields) {
     if (!is_array($fields) || empty($fields)) return '';
     $lines = [];
     foreach ($fields as $k => $v) {
-        $val = trim((string)$v);
+        if (is_array($v)) {
+            $val = implode(', ', array_filter(array_map('trim', $v)));
+        } else {
+            $val = trim((string)$v);
+        }
         if ($val !== '') {
             $label = ucwords(str_replace('_', ' ', (string)$k));
             $lines[] = $label . ': ' . $val;
@@ -37,23 +73,41 @@ $action = isset($_GET['action']) ? trim($_GET['action']) : 'list';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 try {
+    $authUser = getAuthenticatedIQACUser();
+    if (!$authUser) {
+        http_response_code(401);
+        echo json_encode(['success' => false, 'error' => 'Unauthorized. Please sign in to the IQAC Portal.']);
+        exit;
+    }
+
+    $isAdmin = isSuperAdminUser($authUser);
+    $authUsername = trim((string)($authUser['username'] ?? ''));
+    $authName = trim((string)($authUser['name'] ?? ''));
+
     $pdo = getLessonPlanPDO();
 
     if ($action === 'list' && $method === 'GET') {
         $where = [];
         $params = [];
+        $scope = isset($_GET['scope']) ? trim($_GET['scope']) : 'mine';
 
-        if (!empty($_GET['department'])) {
-            $where[] = 'LOWER(department_name) = LOWER(:dept)';
-            $params[':dept'] = trim($_GET['department']);
-        }
-        if (!empty($_GET['faculty'])) {
-            $where[] = 'LOWER(faculty_name) = LOWER(:fac)';
-            $params[':fac'] = trim($_GET['faculty']);
-        }
-        if (!empty($_GET['course_code'])) {
-            $where[] = 'LOWER(course_code) = LOWER(:cc)';
-            $params[':cc'] = trim($_GET['course_code']);
+        if (!$isAdmin || $scope !== 'all') {
+            $where[] = '(LOWER(username) = LOWER(:auth_user) OR (faculty_name <> "" AND LOWER(faculty_name) = LOWER(:auth_name)))';
+            $params[':auth_user'] = $authUsername;
+            $params[':auth_name'] = $authName;
+        } else {
+            if (!empty($_GET['department'])) {
+                $where[] = 'LOWER(department_name) = LOWER(:dept)';
+                $params[':dept'] = trim($_GET['department']);
+            }
+            if (!empty($_GET['faculty'])) {
+                $where[] = 'LOWER(faculty_name) = LOWER(:fac)';
+                $params[':fac'] = trim($_GET['faculty']);
+            }
+            if (!empty($_GET['course_code'])) {
+                $where[] = 'LOWER(course_code) = LOWER(:cc)';
+                $params[':cc'] = trim($_GET['course_code']);
+            }
         }
 
         $sql = 'SELECT * FROM iqac_lesson_plan';
@@ -89,6 +143,18 @@ try {
             http_response_code(400);
             echo json_encode(['success' => false, 'error' => 'Invalid lesson plan payload']);
             exit;
+        }
+
+        // Enforce ownership for non-admin users
+        if (!$isAdmin) {
+            $p['username'] = $authUsername;
+            if ($authName !== '') {
+                $p['faculty_name'] = $authName;
+            }
+            $deptNameFromAuth = trim((string)($authUser['department']['name'] ?? $authUser['departmentName'] ?? ''));
+            if ($deptNameFromAuth !== '' && empty($p['department_name'])) {
+                $p['department_name'] = $deptNameFromAuth;
+            }
         }
 
         $durs = is_array($p['stage_durations'] ?? null) ? $p['stage_durations'] : [];
@@ -181,7 +247,7 @@ try {
         $stmt = $pdo->prepare($sql);
         $stmt->execute([
             ':id' => (string)$p['id'],
-            ':username' => (string)($p['username'] ?? ''),
+            ':username' => (string)($p['username'] ?? $authUsername),
             ':department_name' => (string)($p['department_name'] ?? ''),
             ':faculty_name' => (string)($p['faculty_name'] ?? ''),
             ':course_code' => (string)($p['course_code'] ?? ''),
@@ -238,8 +304,13 @@ try {
             echo json_encode(['success' => false, 'error' => 'Missing id']);
             exit;
         }
-        $stmt = $pdo->prepare('DELETE FROM iqac_lesson_plan WHERE id = :id');
-        $stmt->execute([':id' => $id]);
+        if ($isAdmin) {
+            $stmt = $pdo->prepare('DELETE FROM iqac_lesson_plan WHERE id = :id');
+            $stmt->execute([':id' => $id]);
+        } else {
+            $stmt = $pdo->prepare('DELETE FROM iqac_lesson_plan WHERE id = :id AND (LOWER(username) = LOWER(:auth_user) OR LOWER(faculty_name) = LOWER(:auth_name))');
+            $stmt->execute([':id' => $id, ':auth_user' => $authUsername, ':auth_name' => $authName]);
+        }
         echo json_encode(['success' => true]);
         exit;
     }

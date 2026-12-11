@@ -422,7 +422,7 @@ class LessonPlanApp {
     await Promise.all([
       this.loadDepartmentsData(),
       this.loadSyllabusData(),
-      this.fetchServerPlans()
+      this.fetchMyPlans()
     ]);
     this.applyUserToActivePlan();
     if (!this.activePlan.department_name) {
@@ -436,18 +436,42 @@ class LessonPlanApp {
     return this.isSuperAdmin();
   }
 
+  getMySavedPlans() {
+    if (!this.currentUser) return this.plans;
+    const uLower = (this.currentUser.username || '').trim().toLowerCase();
+    const nLower = (this.currentUser.name || '').trim().toLowerCase();
+    return (this.plans || []).filter(p => {
+      const pu = (p.username || '').trim().toLowerCase();
+      const pn = (p.faculty_name || '').trim().toLowerCase();
+      if (uLower && pu) return pu === uLower;
+      if (nLower && pn) return pn === nLower;
+      return !pu && !pn;
+    });
+  }
+
+  async fetchMyPlans() {
+    try {
+      const res = await fetch('api/lesson_plan.php?action=list&scope=mine', { cache: 'no-store', credentials: 'include' });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        const myLocal = this.getMySavedPlans();
+        const byId = new Map();
+        myLocal.forEach(p => byId.set(p.id, p));
+        json.data.forEach(p => byId.set(p.id, p));
+        this.plans = Array.from(byId.values()).sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
+        this.persistPlans();
+      }
+    } catch (e) {}
+  }
+
   async fetchServerPlans() {
     try {
-      const res = await fetch('api/lesson_plan.php?action=list', { cache: 'no-store' });
+      const res = await fetch('api/lesson_plan.php?action=list&scope=all', { cache: 'no-store', credentials: 'include' });
       if (!res.ok) return;
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         this.serverPlans = json.data;
-        // Merge server plans with local plans for the current user
-        const byId = new Map();
-        this.plans.forEach(p => byId.set(p.id, p));
-        this.serverPlans.forEach(p => byId.set(p.id, p));
-        this.plans = Array.from(byId.values()).sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
       }
     } catch (e) {}
   }
@@ -574,6 +598,7 @@ class LessonPlanApp {
       this.loginError = '';
       this.sessionConflictMessage = '';
       this.applyUserToActivePlan();
+      await this.fetchMyPlans();
       this.render();
       this.showToast(`Welcome, ${(this.currentUser && (this.currentUser.name || this.currentUser.username)) || 'User'}!`, 'success');
     } catch (e) {
@@ -654,7 +679,10 @@ class LessonPlanApp {
     return partial ? partial.name : null;
   }
 
-  fetchCourseByCode(codeOverride, showFeedback = true) {
+  async fetchCourseByCode(codeOverride, showFeedback = true) {
+    if (!this.syllabusLoaded) {
+      await this.loadSyllabusData();
+    }
     const code = (codeOverride !== undefined ? codeOverride : (this.activePlan.course_code || '')).trim();
     if (!code) {
       if (showFeedback) this.showToast('Please enter a Course Code first.', 'warning');
@@ -877,12 +905,14 @@ class LessonPlanApp {
   onSyllabusUnitSelect(unitIdxStr) {
     const idx = parseInt(unitIdxStr, 10);
     const units = this.activePlan.fetched_units || [];
-    if (!Number.isFinite(idx) || !units[idx]) return;
+    if (!Number.isFinite(idx) || !units[idx]) {
+      this.activePlan.selected_unit = '';
+      this.activePlan.updated_at = new Date().toISOString();
+      this.render();
+      return;
+    }
     const u = units[idx];
     this.activePlan.selected_unit = u.unit || `Unit ${idx + 1}`;
-    const cleanTitle = (u.title || '').replace(/\s+/g, ' ').trim();
-    const cleanTopics = (u.topics || '').replace(/\s+/g, ' ').trim();
-    this.activePlan.unit_topic = `${u.unit}${cleanTitle ? ' – ' + cleanTitle : ''}${cleanTopics ? ': ' + cleanTopics.slice(0, 140) : ''}`;
     this.activePlan.updated_at = new Date().toISOString();
     this.render();
   }
@@ -1267,6 +1297,31 @@ class LessonPlanApp {
     this.render();
   }
 
+  toggleStageLearningResource(stageId, resourceName, checked) {
+    if (!this.activePlan.stages[stageId]) {
+      this.activePlan.stages[stageId] = { selection: '', fields: {} };
+    }
+    if (!this.activePlan.stages[stageId].fields) {
+      this.activePlan.stages[stageId].fields = {};
+    }
+    let current = this.activePlan.stages[stageId].fields.learning_resources;
+    if (!Array.isArray(current)) {
+      current = current ? [current] : [];
+    }
+    if (checked) {
+      if (!current.includes(resourceName)) current.push(resourceName);
+    } else {
+      current = current.filter(item => item !== resourceName);
+    }
+    this.activePlan.stages[stageId].fields.learning_resources = current;
+    this.activePlan.updated_at = new Date().toISOString();
+    if (resourceName === 'Other') {
+      this.render();
+    } else {
+      this.updateTimelineIndicators();
+    }
+  }
+
   onStageFieldChange(stageId, fieldKey, value, shouldRender = false) {
     if (!this.activePlan.stages[stageId]) {
       this.activePlan.stages[stageId] = { selection: '', fields: {} };
@@ -1382,10 +1437,11 @@ class LessonPlanApp {
       const res = await fetch('api/lesson_plan.php?action=save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(clone)
       });
       if (res.ok) {
-        await this.fetchServerPlans();
+        await this.fetchMyPlans();
       }
     } catch (e) {}
 
@@ -1593,6 +1649,7 @@ class LessonPlanApp {
 
     const completedCount = this.getCompletionCount();
     const enabledCount = this.getEnabledStageCount();
+    const myPlansCount = this.getMySavedPlans().length;
 
     const userBadgeHtml = this.currentUser ? `
       <span class="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5">
@@ -1623,19 +1680,11 @@ class LessonPlanApp {
       </button>
       <button
         type="button"
-        onclick="lessonPlanApp.createNewPlan()"
-        class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
-      >
-        <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
-        <span>New</span>
-      </button>
-      <button
-        type="button"
         onclick="lessonPlanApp.setViewMode('form')"
         class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${this.viewMode === 'form' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"
       >
-        <i data-lucide="file-edit" class="w-3.5 h-3.5"></i>
-        <span>Lesson Builder</span>
+        <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
+        <span>New Lesson Builder</span>
       </button>
       <button
         type="button"
@@ -1643,7 +1692,7 @@ class LessonPlanApp {
         class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${this.viewMode === 'dashboard' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}"
       >
         <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i>
-        <span>Saved Plans (${this.plans.length})</span>
+        <span>Saved Plans (${myPlansCount})</span>
       </button>
       ${this.canAccessAdminPanel() ? `
         <button
@@ -1781,6 +1830,7 @@ class LessonPlanApp {
     const isUG = this.isUGProgramme(plan.programme);
     const completedCount = this.getCompletionCount();
     const enabledCount = this.getEnabledStageCount();
+    const myPlansCount = this.getMySavedPlans().length;
     const timingInfo = this.getStageTimingMap();
 
     const timelinePills = ALL_STAGE_ORDER.map((st, idx) => {
@@ -2065,7 +2115,7 @@ class LessonPlanApp {
                   onchange="lessonPlanApp.onSyllabusUnitSelect(this.value)"
                   class="w-full text-xs px-2.5 py-1.5 rounded-lg bg-white text-slate-900 font-bold focus:outline-none"
                 >
-                  <option value="">-- Pick a Syllabus Unit to fill Lesson Topic --</option>
+                  <option value="">-- Pick a Syllabus Unit --</option>
                   ${plan.fetched_units.map((u, idx) => `
                     <option value="${idx}" ${plan.selected_unit === u.unit ? 'selected' : ''}>
                       ${this.escapeHtml(u.unit || `Unit ${idx + 1}`)}: ${this.escapeHtml((u.title || u.topics || '').replace(/\s+/g, ' ').trim().slice(0, 75))}
@@ -2086,16 +2136,31 @@ class LessonPlanApp {
               />
             </div>
 
-            ${plan.fetched_cos && plan.fetched_cos.length ? `
+            ${(() => {
+              const hasFetchedCos = Array.isArray(plan.fetched_cos) && plan.fetched_cos.length > 0;
+              const displayCos = hasFetchedCos
+                ? plan.fetched_cos
+                : (plan.course_code ? [
+                    { code: 'CO1', k_level: 'K1', outcome: 'Remember & recall foundational concepts' },
+                    { code: 'CO2', k_level: 'K2', outcome: 'Understand & explain core principles' },
+                    { code: 'CO3', k_level: 'K3', outcome: 'Apply concepts to solve problems' },
+                    { code: 'CO4', k_level: 'K4', outcome: 'Analyze & evaluate relationships' },
+                    { code: 'CO5', k_level: 'K5', outcome: 'Synthesize & design solutions' }
+                  ] : []);
+              if (displayCos.length === 0) return '';
+              return `
               <div class="bg-white/10 rounded-xl p-3 border border-white/15 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[10px] font-black uppercase tracking-wider text-emerald-300">Applicable Course Outcomes (Select Multiple)</span>
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span class="text-[10px] font-black uppercase tracking-wider text-emerald-300">
+                    Applicable Course Outcomes (Select Multiple)
+                    ${!hasFetchedCos ? '<span class="text-amber-300 font-bold ml-1">(Standard COs — not in syllabus PDF)</span>' : ''}
+                  </span>
                   <span id="selected-co-count" class="text-[10px] font-extrabold text-amber-200">
                     ${(plan.selected_cos || []).length} selected
                   </span>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                  ${plan.fetched_cos.map(co => {
+                  ${displayCos.map(co => {
                     const isChecked = (plan.selected_cos || []).includes(co.code);
                     return `
                       <label class="flex items-start gap-2 p-2.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer transition">
@@ -2119,7 +2184,8 @@ class LessonPlanApp {
                   }).join('')}
                 </div>
               </div>
-            ` : ''}
+              `;
+            })()}
           </div>
         </div>
 
@@ -2314,7 +2380,7 @@ class LessonPlanApp {
           ` : ''}
 
           <!-- Initial Dropdown Field -->
-          <div class="${!enabled ? 'opacity-50 pointer-events-none select-none' : ''} grid grid-cols-1 ${stage.hasLearningResources ? 'md:grid-cols-2' : ''} gap-4">
+          <div class="${!enabled ? 'opacity-50 pointer-events-none select-none' : ''} space-y-4">
             <div>
               <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
                 ${this.escapeHtml(stage.prompt)} <span class="text-rose-500">*</span>
@@ -2322,7 +2388,7 @@ class LessonPlanApp {
               <select
                 ${!enabled ? 'disabled' : ''}
                 onchange="lessonPlanApp.onStageSelectionChange('${stage.id}', this.value)"
-                class="w-full ${stage.hasLearningResources ? '' : 'sm:max-w-md'} text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
+                class="w-full sm:max-w-md text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
               >
                 <option value="">-- Select one strategy --</option>
                 ${Object.keys(stage.options).map(opt => `
@@ -2338,25 +2404,52 @@ class LessonPlanApp {
                   value="${this.escapeHtml((stageState.fields && stageState.fields._other_strategy) || '')}"
                   oninput="lessonPlanApp.onStageFieldChange('${stage.id}', '_other_strategy', this.value)"
                   placeholder="Specify Other strategy..."
-                  class="mt-2 w-full ${stage.hasLearningResources ? '' : 'sm:max-w-md'} text-xs sm:text-sm px-3.5 py-2 rounded-xl border border-indigo-300 bg-white text-slate-800 focus:outline-none focus:border-indigo-500"
+                  class="mt-2 w-full sm:max-w-md text-xs sm:text-sm px-3.5 py-2 rounded-xl border border-indigo-300 bg-white text-slate-800 focus:outline-none focus:border-indigo-500"
                 />
               ` : ''}
             </div>
 
-            ${stage.hasLearningResources ? `
-              <div>
-                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Learning Resources <span class="text-rose-500">*</span>
-                </label>
-                ${this.renderFieldInput(
-                  { key: 'learning_resources', label: 'Learning Resources', type: 'select', choices: LEARNING_RESOURCES_OPTIONS },
-                  (stageState.fields && stageState.fields.learning_resources) || '',
-                  `lessonPlanApp.onStageFieldChange('${stage.id}', 'learning_resources', this.value, true)`,
-                  (stageState.fields && stageState.fields.learning_resources_other) || '',
-                  `lessonPlanApp.onStageFieldChange('${stage.id}', 'learning_resources_other', this.value)`
-                )}
+            ${stage.hasLearningResources ? (() => {
+              const rawLr = stageState.fields && stageState.fields.learning_resources;
+              const selectedLr = Array.isArray(rawLr) ? rawLr : (rawLr ? [rawLr] : []);
+              return `
+              <div class="bg-slate-50/70 rounded-2xl border border-slate-200 p-4 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                    Learning Resources (Select Multiple) <span class="text-rose-500">*</span>
+                  </label>
+                  <span class="text-[11px] font-bold text-indigo-700">${selectedLr.length} selected</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  ${LEARNING_RESOURCES_OPTIONS.map(opt => {
+                    const checked = selectedLr.includes(opt);
+                    return `
+                      <label class="flex items-center gap-2 p-2.5 rounded-xl border ${checked ? 'bg-indigo-50 border-indigo-300 text-indigo-950' : 'bg-white border-slate-200 text-slate-700'} text-xs font-semibold cursor-pointer hover:border-indigo-300 transition">
+                        <input
+                          type="checkbox"
+                          ${!enabled ? 'disabled' : ''}
+                          ${checked ? 'checked' : ''}
+                          data-lr-checkbox="${this.escapeHtml(opt)}"
+                          onchange="lessonPlanApp.toggleStageLearningResource('${stage.id}', '${this.escapeHtml(opt)}', this.checked)"
+                          class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                        />
+                        <span>${this.escapeHtml(opt)}</span>
+                      </label>
+                    `;
+                  }).join('')}
+                </div>
+                ${enabled && selectedLr.includes('Other') ? `
+                  <input
+                    type="text"
+                    value="${this.escapeHtml((stageState.fields && stageState.fields.learning_resources_other) || '')}"
+                    oninput="lessonPlanApp.onStageFieldChange('${stage.id}', 'learning_resources_other', this.value)"
+                    placeholder="Specify Other Learning Resource..."
+                    class="w-full sm:max-w-md text-xs sm:text-sm px-3.5 py-2 rounded-xl border border-indigo-300 bg-white text-slate-800 focus:outline-none focus:border-indigo-500"
+                  />
+                ` : ''}
               </div>
-            ` : ''}
+              `;
+            })() : ''}
           </div>
 
           <!-- Dynamic Additional Fields -->
@@ -2593,6 +2686,12 @@ class LessonPlanApp {
     `;
   }
 
+  viewDeptFaculty(deptName) {
+    this.adminDeptFilter = deptName;
+    this.adminTab = 'faculty';
+    this.render();
+  }
+
   setAdminTab(tab) {
     this.adminTab = tab;
     this.render();
@@ -2792,7 +2891,7 @@ class LessonPlanApp {
                       </span>
                     </td>
                     <td class="p-3.5 text-right">
-                      <button type="button" onclick="lessonPlanApp.adminDeptFilter='${this.escapeHtml(r.name)}'; lessonPlanApp.setAdminTab('faculty')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer">
+                      <button type="button" onclick="lessonPlanApp.viewDeptFaculty('${this.escapeHtml(r.name)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer">
                         View Faculty
                       </button>
                     </td>
@@ -2938,12 +3037,13 @@ class LessonPlanApp {
   }
 
   renderDashboardHtml() {
+    const myPlans = this.getMySavedPlans();
     return `
       <div class="space-y-5 animate-fadeIn">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 class="text-lg font-black text-slate-900">Saved Lesson Plans</h2>
-            <p class="text-xs text-slate-500 font-medium">Stored locally in your browser. Edit, duplicate, export, or print any lesson plan.</p>
+            <h2 class="text-lg font-black text-slate-900">My Saved Lesson Plans</h2>
+            <p class="text-xs text-slate-500 font-medium">Showing only your own lesson plans. Edit, duplicate, or print any lesson plan.</p>
           </div>
           <div class="flex items-center gap-2">
             <button
@@ -2957,19 +3057,19 @@ class LessonPlanApp {
           </div>
         </div>
 
-        ${this.plans.length === 0 ? `
+        ${myPlans.length === 0 ? `
           <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center space-y-3">
             <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
               <i data-lucide="book-open-check" class="w-6 h-6"></i>
             </div>
             <div class="text-sm font-extrabold text-slate-800">No saved lesson plans yet</div>
             <p class="text-xs text-slate-500 max-w-md mx-auto">
-              Build a lesson plan in the Lesson Builder and click <strong>Save Plan</strong>, or load the Normalization example to explore all 7 stages.
+              Build a lesson plan in the New Lesson Builder and click <strong>Save Plan</strong> to store it here.
             </p>
           </div>
         ` : `
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            ${this.plans.map(p => `
+            ${myPlans.map(p => `
               <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-4">
                 <div class="space-y-2">
                   <div class="flex items-center justify-between gap-2">
@@ -3047,11 +3147,14 @@ class LessonPlanApp {
       const displayStrategy = st.selection === 'Other' && st.fields && st.fields._other_strategy
         ? `Other: ${st.fields._other_strategy}`
         : (st.selection || 'Not Selected');
-      const lrVal = st.fields && st.fields.learning_resources
-        ? (st.fields.learning_resources === 'Other' && st.fields.learning_resources_other
-            ? `Other: ${st.fields.learning_resources_other}`
-            : st.fields.learning_resources)
-        : '';
+      const rawLr = st.fields && st.fields.learning_resources;
+      const lrList = Array.isArray(rawLr) ? rawLr : (rawLr ? [rawLr] : []);
+      const lrVal = lrList
+        .map(item => (item === 'Other' && st.fields && st.fields.learning_resources_other)
+          ? `Other: ${st.fields.learning_resources_other}`
+          : item)
+        .filter(Boolean)
+        .join(', ');
 
       if (!tInfo.enabled) {
         return `
@@ -3163,7 +3266,14 @@ class LessonPlanApp {
                   <td class="p-2 font-bold bg-slate-50 border-r border-slate-300">Mapped COs:</td>
                   <td colspan="3" class="p-2 text-slate-900">
                     ${plan.selected_cos.map(code => {
-                      const coObj = (plan.fetched_cos || []).find(c => c.code === code);
+                      const stdCos = [
+                        { code: 'CO1', k_level: 'K1', outcome: 'Remember & recall foundational concepts' },
+                        { code: 'CO2', k_level: 'K2', outcome: 'Understand & explain core principles' },
+                        { code: 'CO3', k_level: 'K3', outcome: 'Apply concepts to solve problems' },
+                        { code: 'CO4', k_level: 'K4', outcome: 'Analyze & evaluate relationships' },
+                        { code: 'CO5', k_level: 'K5', outcome: 'Synthesize & design solutions' }
+                      ];
+                      const coObj = (plan.fetched_cos || []).find(c => c.code === code) || stdCos.find(c => c.code === code);
                       return `<div class="mb-0.5 last:mb-0"><strong>${this.escapeHtml(code)}${coObj && coObj.k_level ? ' (' + this.escapeHtml(coObj.k_level) + ')' : ''}:</strong> ${this.escapeHtml(coObj ? coObj.outcome : '')}</div>`;
                     }).join('')}
                   </td>
