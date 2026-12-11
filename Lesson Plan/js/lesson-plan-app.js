@@ -1727,12 +1727,10 @@ class LessonPlanApp {
           </div>
 
           <!-- Column Headings: Segment | Time Duration | Time Alloted -->
-          <div class="py-2 flex items-center justify-between gap-3 text-[10px] font-black uppercase tracking-wider text-slate-400 bg-slate-50/70 px-2 rounded-lg">
-            <span>Segment</span>
-            <div class="flex items-center gap-4 sm:gap-6">
-              <span class="hidden sm:inline">Time Duration</span>
-              <span class="w-24 text-center">Time Alloted</span>
-            </div>
+          <div class="py-2 flex items-center gap-3 text-[10px] font-black uppercase tracking-wider text-slate-400 bg-slate-50/70 px-2 rounded-lg">
+            <span class="flex-1 min-w-0">Segment</span>
+            <span class="hidden sm:block w-36 text-center shrink-0">Time Duration</span>
+            <span class="w-24 text-center shrink-0">Time Alloted</span>
           </div>
 
           <!-- 7 Stage Rows -->
@@ -1741,27 +1739,21 @@ class LessonPlanApp {
             const info = map[st.id];
             const stageMax = Math.max(0, 60 - (totalAllocated - info.mins));
             return `
-              <div class="py-2.5 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
+              <div class="py-2.5 flex items-center gap-3 px-2">
+                <div class="flex-1 flex items-center gap-3 min-w-0">
                   <span class="w-6 h-6 rounded-full text-[11px] font-black flex items-center justify-center shrink-0 ${info.enabled ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-500'}">
                     ${st.number}
                   </span>
                   <span class="text-xs sm:text-sm font-bold ${info.enabled ? 'text-slate-900' : 'text-slate-400'} truncate">
                     ${this.escapeHtml(st.title)}
                   </span>
-                  <span class="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-extrabold ${info.enabled ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-400 border border-slate-200'}">
+                </div>
+                <div class="hidden sm:flex w-36 justify-center shrink-0">
+                  <span class="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${info.enabled ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-400 border border-slate-200'}">
                     ${this.escapeHtml(info.rangeLabel)}
                   </span>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onclick="${this.editorLayout === 'focused' ? `lessonPlanApp.setActiveStage(${idx})` : `document.getElementById('stage-card-${st.id}')?.scrollIntoView({behavior:'smooth', block:'start'})`}"
-                    class="w-7 h-7 rounded-full border border-slate-200 bg-white hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer transition"
-                    title="Jump to ${this.escapeHtml(st.title)}"
-                  >
-                    <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
-                  </button>
+                <div class="w-24 flex justify-center shrink-0">
                   <input
                     type="number"
                     min="0"
