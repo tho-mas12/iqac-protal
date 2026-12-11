@@ -1591,6 +1591,9 @@ class LessonPlanApp {
     const el = document.getElementById('header-actions-section');
     if (!el) return;
 
+    const completedCount = this.getCompletionCount();
+    const enabledCount = this.getEnabledStageCount();
+
     const userBadgeHtml = this.currentUser ? `
       <span class="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5">
         <i data-lucide="user-check" class="w-3.5 h-3.5 text-indigo-600"></i>
@@ -1607,6 +1610,25 @@ class LessonPlanApp {
     ` : '';
 
     el.innerHTML = `
+      <span id="completion-progress-badge" class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-extrabold text-indigo-900">
+        ${completedCount} / ${enabledCount} Enabled Stages Completed
+      </span>
+      <button
+        type="button"
+        onclick="lessonPlanApp.saveCurrentPlan()"
+        class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer transition"
+      >
+        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+        <span>Save Plan</span>
+      </button>
+      <button
+        type="button"
+        onclick="lessonPlanApp.createNewPlan()"
+        class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+      >
+        <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
+        <span>New</span>
+      </button>
       <button
         type="button"
         onclick="lessonPlanApp.setViewMode('form')"
@@ -1636,7 +1658,7 @@ class LessonPlanApp {
       <button
         type="button"
         onclick="lessonPlanApp.setViewMode('print')"
-        class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-sm cursor-pointer"
+        class="px-3.5 py-1.5 bg-indigo-900 hover:bg-indigo-950 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-sm cursor-pointer"
       >
         <i data-lucide="printer" class="w-3.5 h-3.5"></i>
         <span class="hidden sm:inline">Print / PDF</span>
@@ -1855,41 +1877,10 @@ class LessonPlanApp {
 
     return `
       <div class="space-y-5 animate-fadeIn">
-        <!-- Institutional Banner + Session Metadata -->
+        <!-- Section 1: Course & Session Details -->
         <div class="bg-gradient-to-r from-blue-900 to-indigo-900 text-white rounded-2xl p-5 sm:p-6 shadow-md">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/15">
-            <div class="space-y-1">
-              <div class="text-[11px] uppercase tracking-widest font-bold text-indigo-200">Internal Quality Assurance Cell (IQAC)</div>
-              <div class="text-lg sm:text-2xl font-black tracking-tight">St. Joseph’s College (Autonomous), Tiruchirappalli</div>
-              <div class="text-xs sm:text-sm font-extrabold text-amber-300 tracking-wide">
-                LESSON PLAN BUILDER – ACADEMIC YEAR 2026–2027
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <span id="completion-progress-badge" class="px-3 py-1.5 rounded-xl bg-white/15 border border-white/20 text-xs font-extrabold text-white">
-                ${completedCount} / ${enabledCount} Enabled Stages Completed
-              </span>
-              <button
-                type="button"
-                onclick="lessonPlanApp.saveCurrentPlan()"
-                class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer transition"
-              >
-                <i data-lucide="save" class="w-3.5 h-3.5"></i>
-                <span>Save Plan</span>
-              </button>
-              <button
-                type="button"
-                onclick="lessonPlanApp.createNewPlan()"
-                class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
-              >
-                <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
-                <span>New</span>
-              </button>
-            </div>
-          </div>
-
           <!-- Section 1 Highlighted Header -->
-          <div class="mt-4 mb-1 flex items-center gap-2">
+          <div class="mb-2 flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider">Section 1</span>
             <span class="text-xs font-black uppercase tracking-wider text-white">Course &amp; Session Details</span>
           </div>
