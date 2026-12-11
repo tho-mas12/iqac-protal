@@ -1395,9 +1395,6 @@ class LessonPlanApp {
               Internal Quality Assurance Cell (IQAC)
             </div>
             <h2 class="text-xl font-black text-slate-900">Lesson Plan Portal</h2>
-            <p class="text-xs text-slate-500 font-medium">
-              Sign in using your IQAC Portal credentials
-            </p>
           </div>
 
           ${this.loginError ? `
@@ -1437,14 +1434,13 @@ class LessonPlanApp {
                   autocomplete="username"
                   value="${this.escapeHtml(this.loginUsername)}"
                   oninput="lessonPlanApp.loginUsername = this.value"
-                  placeholder="Enter your IQAC username"
                   class="w-full pl-9 pr-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
             </div>
 
             <div>
-              <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Password</label>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Password (ERP)</label>
               <div class="relative">
                 <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 pointer-events-none">
                   <i data-lucide="lock" class="w-4 h-4"></i>
@@ -1454,7 +1450,6 @@ class LessonPlanApp {
                   type="${this.loginShowPassword ? 'text' : 'password'}"
                   required
                   autocomplete="current-password"
-                  placeholder="Enter your password"
                   class="w-full pl-9 pr-10 py-2.5 text-sm rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                 />
                 <button
