@@ -315,6 +315,124 @@ try {
         exit;
     }
 
+    if ($action === 'list_users' && $method === 'GET') {
+        if (!$isAdmin) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'error' => 'Forbidden. Admin privileges required.']);
+            exit;
+        }
+        $usersStmt = $pdo->query("
+            SELECT u.id, u.username, u.name, u.role, u.departmentId, u.isActive, u.createdAt,
+                   d.name AS department_name, d.code AS department_code
+            FROM iqac_portal.User u
+            LEFT JOIN iqac_portal.Department d ON u.departmentId = d.id
+            ORDER BY u.createdAt DESC
+        ");
+        $deptStmt = $pdo->query("
+            SELECT id, name, code, shift
+            FROM iqac_portal.Department
+            WHERE isActive = 1
+            ORDER BY name ASC
+        ");
+        echo json_encode([
+            'success' => true,
+            'users' => $usersStmt->fetchAll(),
+            'departments' => $deptStmt->fetchAll()
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ($action === 'create_user' && $method === 'POST') {
+        if (!$isAdmin) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'error' => 'Forbidden. Admin privileges required.']);
+            exit;
+        }
+        $raw = file_get_contents('php://input');
+        $payload = json_decode($raw, true);
+        if (!is_array($payload)) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Invalid JSON payload']);
+            exit;
+        }
+        $newUsername = strtoupper(trim((string)($payload['username'] ?? '')));
+        $newName = trim((string)($payload['name'] ?? ''));
+        $newPassword = (string)($payload['password'] ?? '');
+        $newRole = strtoupper(trim((string)($payload['role'] ?? 'STAFF')));
+        $newDeptId = trim((string)($payload['departmentId'] ?? ''));
+
+        $allowedRoles = ['STAFF', 'DEPARTMENT', 'ADMIN', 'DIRECTOR'];
+        if (!in_array($newRole, $allowedRoles, true)) {
+            $newRole = 'STAFF';
+        }
+        if ($newUsername === '' || $newName === '' || strlen($newPassword) < 4) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Username, Full Name, and Password (min 4 characters) are required.']);
+            exit;
+        }
+
+        $chk = $pdo->prepare("SELECT id FROM iqac_portal.User WHERE UPPER(username) = :u LIMIT 1");
+        $chk->execute([':u' => $newUsername]);
+        if ($chk->fetch()) {
+            http_response_code(409);
+            echo json_encode(['success' => false, 'error' => 'Username "' . $newUsername . '" already exists.']);
+            exit;
+        }
+
+        $deptIdVal = ($newDeptId !== '') ? $newDeptId : null;
+        $newId = 'usr_' . bin2hex(random_bytes(10));
+        $hash = password_hash($newPassword, PASSWORD_BCRYPT, ['cost' => 10]);
+
+        $ins = $pdo->prepare("
+            INSERT INTO iqac_portal.User
+                (id, username, password, name, role, departmentId, isPasswordChanged, isActive, createdAt, updatedAt)
+            VALUES
+                (:id, :username, :password, :name, :role, :departmentId, 1, 1, NOW(), NOW())
+        ");
+        $ins->execute([
+            ':id' => $newId,
+            ':username' => $newUsername,
+            ':password' => $hash,
+            ':name' => $newName,
+            ':role' => $newRole,
+            ':departmentId' => $deptIdVal
+        ]);
+
+        echo json_encode([
+            'success' => true,
+            'user' => [
+                'id' => $newId,
+                'username' => $newUsername,
+                'name' => $newName,
+                'role' => $newRole,
+                'departmentId' => $deptIdVal,
+                'isActive' => 1
+            ]
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ($action === 'toggle_user_active' && $method === 'POST') {
+        if (!$isAdmin) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'error' => 'Forbidden. Admin privileges required.']);
+            exit;
+        }
+        $raw = file_get_contents('php://input');
+        $payload = json_decode($raw, true);
+        $uid = trim((string)($payload['id'] ?? ''));
+        $active = !empty($payload['isActive']) ? 1 : 0;
+        if ($uid === '') {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Missing user id']);
+            exit;
+        }
+        $upd = $pdo->prepare("UPDATE iqac_portal.User SET isActive = :a, updatedAt = NOW() WHERE id = :id");
+        $upd->execute([':a' => $active, ':id' => $uid]);
+        echo json_encode(['success' => true]);
+        exit;
+    }
+
     http_response_code(400);
     echo json_encode(['success' => false, 'error' => 'Unsupported action']);
 } catch (Throwable $t) {

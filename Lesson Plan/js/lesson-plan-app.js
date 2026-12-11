@@ -405,7 +405,11 @@ class LessonPlanApp {
     this.loginUsername = '';
     this.sessionConflictMessage = '';
     this.serverPlans = [];
-    this.adminTab = 'department'; // 'department' | 'faculty' | 'course'
+    this.adminUsers = [];
+    this.portalDepartments = [];
+    this.newUserForm = { username: '', name: '', password: '', role: 'STAFF', departmentId: '' };
+    this.userCreateLoading = false;
+    this.adminTab = 'department'; // 'department' | 'faculty' | 'course' | 'all_columns' | 'users'
     this.adminDeptFilter = 'all';
     this.adminStatusFilter = 'all';
     this.adminSearch = '';
@@ -2692,8 +2696,82 @@ class LessonPlanApp {
     this.render();
   }
 
+  async fetchAdminUsers() {
+    try {
+      const res = await fetch('api/lesson_plan.php?action=list_users', { cache: 'no-store', credentials: 'include' });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json.success) {
+        this.adminUsers = Array.isArray(json.users) ? json.users : [];
+        this.portalDepartments = Array.isArray(json.departments) ? json.departments : [];
+      }
+    } catch (e) {}
+  }
+
+  async createPortalUser() {
+    const username = (document.getElementById('lp-new-user-username')?.value || this.newUserForm.username || '').trim().toUpperCase();
+    const name = (document.getElementById('lp-new-user-name')?.value || this.newUserForm.name || '').trim();
+    const password = document.getElementById('lp-new-user-password')?.value || this.newUserForm.password || '';
+    const role = document.getElementById('lp-new-user-role')?.value || this.newUserForm.role || 'STAFF';
+    const departmentId = document.getElementById('lp-new-user-dept')?.value || this.newUserForm.departmentId || '';
+
+    this.newUserForm = { username, name, password, role, departmentId };
+
+    if (!username || !name || password.length < 4) {
+      this.showToast('Username, Full Name, and Password (min 4 chars) are required.', 'error');
+      return;
+    }
+
+    this.userCreateLoading = true;
+    this.render();
+
+    try {
+      const res = await fetch('api/lesson_plan.php?action=create_user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ username, name, password, role, departmentId })
+      });
+      const json = await res.json().catch(() => ({}));
+      this.userCreateLoading = false;
+      if (!res.ok || !json.success) {
+        this.showToast(json.error || 'Failed to create user.', 'error');
+        this.render();
+        return;
+      }
+      this.newUserForm = { username: '', name: '', password: '', role: 'STAFF', departmentId: '' };
+      await this.fetchAdminUsers();
+      this.render();
+      this.showToast(`User "${username}" created successfully!`, 'success');
+    } catch (e) {
+      this.userCreateLoading = false;
+      this.showToast('Network error while creating user.', 'error');
+      this.render();
+    }
+  }
+
+  async togglePortalUserActive(userId, nextActive) {
+    try {
+      const res = await fetch('api/lesson_plan.php?action=toggle_user_active', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ id: userId, isActive: nextActive })
+      });
+      if (res.ok) {
+        await this.fetchAdminUsers();
+        this.render();
+        this.showToast(nextActive ? 'User activated' : 'User deactivated', 'info');
+      }
+    } catch (e) {}
+  }
+
   setAdminTab(tab) {
     this.adminTab = tab;
+    if (tab === 'users' && this.adminUsers.length === 0) {
+      this.fetchAdminUsers().then(() => this.render());
+      return;
+    }
     this.render();
   }
 
@@ -2842,6 +2920,7 @@ class LessonPlanApp {
             <button type="button" onclick="lessonPlanApp.setAdminTab('faculty')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${this.adminTab === 'faculty' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">Faculty-wise</button>
             <button type="button" onclick="lessonPlanApp.setAdminTab('course')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${this.adminTab === 'course' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">Course-wise</button>
             <button type="button" onclick="lessonPlanApp.setAdminTab('all_columns')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${this.adminTab === 'all_columns' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}">All Plans (All Columns)</button>
+            <button type="button" onclick="lessonPlanApp.setAdminTab('users')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${this.adminTab === 'users' ? 'bg-white text-emerald-700 shadow-xs' : 'text-emerald-700 hover:bg-emerald-50'}">+ Create / Manage Users</button>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select
@@ -2963,7 +3042,7 @@ class LessonPlanApp {
                 `).join('')}
               </tbody>
             </table>
-          ` : `
+          ` : this.adminTab === 'all_columns' ? `
             <table class="w-full text-[11px] text-left border-collapse whitespace-nowrap">
               <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px] font-black">
                 <tr>
@@ -2982,7 +3061,7 @@ class LessonPlanApp {
                   <th class="p-3">1. Motivation</th>
                   <th class="p-3">2. Recapitulation</th>
                   <th class="p-3">3. Lecture</th>
-                  <th class="p-3">4. Presentation</th>
+                  <th class="p-3">4. Demonstration</th>
                   <th class="p-3">5. Activity</th>
                   <th class="p-3">6. Consolidation</th>
                   <th class="p-3">7A. Assessment</th>
@@ -3030,6 +3109,138 @@ class LessonPlanApp {
                 }).join('')}
               </tbody>
             </table>
+          ` : `
+            <div class="p-5 space-y-6">
+              <!-- Create New User Form -->
+              <form onsubmit="event.preventDefault(); lessonPlanApp.createPortalUser();" class="bg-slate-50 rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+                  <div>
+                    <h3 class="text-sm font-black text-slate-900">Create New IQAC Portal User</h3>
+                    <p class="text-[11px] text-slate-500 font-medium">Created accounts can immediately sign in to both the Lesson Plan Portal and Main IQAC Portal.</p>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                  <div>
+                    <label class="block text-[10px] font-extrabold uppercase text-slate-600 mb-1">Username / Staff ID *</label>
+                    <input
+                      id="lp-new-user-username"
+                      type="text"
+                      required
+                      value="${this.escapeHtml(this.newUserForm.username)}"
+                      oninput="lessonPlanApp.newUserForm.username = this.value"
+                      placeholder="e.g., 24UCS01"
+                      class="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold uppercase focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-extrabold uppercase text-slate-600 mb-1">Full Name *</label>
+                    <input
+                      id="lp-new-user-name"
+                      type="text"
+                      required
+                      value="${this.escapeHtml(this.newUserForm.name)}"
+                      oninput="lessonPlanApp.newUserForm.name = this.value"
+                      placeholder="e.g., Dr. A. Faculty"
+                      class="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-extrabold uppercase text-slate-600 mb-1">Password (ERP) *</label>
+                    <input
+                      id="lp-new-user-password"
+                      type="password"
+                      required
+                      minlength="4"
+                      value="${this.escapeHtml(this.newUserForm.password)}"
+                      oninput="lessonPlanApp.newUserForm.password = this.value"
+                      placeholder="Min 4 characters"
+                      class="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-extrabold uppercase text-slate-600 mb-1">Role *</label>
+                    <select
+                      id="lp-new-user-role"
+                      onchange="lessonPlanApp.newUserForm.role = this.value"
+                      class="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold focus:outline-none focus:border-indigo-500"
+                    >
+                      <option value="STAFF" ${this.newUserForm.role === 'STAFF' ? 'selected' : ''}>STAFF (Faculty)</option>
+                      <option value="DEPARTMENT" ${this.newUserForm.role === 'DEPARTMENT' ? 'selected' : ''}>DEPARTMENT (HOD)</option>
+                      <option value="ADMIN" ${this.newUserForm.role === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
+                      <option value="DIRECTOR" ${this.newUserForm.role === 'DIRECTOR' ? 'selected' : ''}>DIRECTOR</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-extrabold uppercase text-slate-600 mb-1">Department</label>
+                    <select
+                      id="lp-new-user-dept"
+                      onchange="lessonPlanApp.newUserForm.departmentId = this.value"
+                      class="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold focus:outline-none focus:border-indigo-500"
+                    >
+                      <option value="">-- Optional / None --</option>
+                      ${this.portalDepartments.map(d => `
+                        <option value="${this.escapeHtml(d.id)}" ${this.newUserForm.departmentId === d.id ? 'selected' : ''}>
+                          ${this.escapeHtml(d.name)} (${this.escapeHtml(d.code)})
+                        </option>
+                      `).join('')}
+                    </select>
+                  </div>
+                </div>
+                <div class="flex justify-end">
+                  <button
+                    type="submit"
+                    ${this.userCreateLoading ? 'disabled' : ''}
+                    class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm cursor-pointer transition disabled:opacity-60"
+                  >
+                    ${this.userCreateLoading ? 'Creating User...' : '+ Create User'}
+                  </button>
+                </div>
+              </form>
+
+              <!-- Existing Portal Users Table -->
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-xs text-left border-collapse">
+                  <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px] font-black">
+                    <tr>
+                      <th class="p-3">Username</th>
+                      <th class="p-3">Full Name</th>
+                      <th class="p-3">Role</th>
+                      <th class="p-3">Department</th>
+                      <th class="p-3 text-center">Status</th>
+                      <th class="p-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${this.adminUsers.length === 0 ? `
+                      <tr><td colspan="6" class="p-6 text-center text-slate-400 font-bold">No portal users loaded.</td></tr>
+                    ` : this.adminUsers
+                      .filter(u => !searchLower || `${u.username} ${u.name} ${u.department_name || ''} ${u.role}`.toLowerCase().includes(searchLower))
+                      .map(u => `
+                      <tr class="hover:bg-slate-50/70">
+                        <td class="p-3 font-black text-indigo-900">${this.escapeHtml(u.username)}</td>
+                        <td class="p-3 font-bold text-slate-900">${this.escapeHtml(u.name)}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-extrabold">${this.escapeHtml(u.role)}</span></td>
+                        <td class="p-3 text-slate-600 font-semibold">${this.escapeHtml(u.department_name || '—')}</td>
+                        <td class="p-3 text-center">
+                          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${Number(u.isActive) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                            ${Number(u.isActive) ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td class="p-3 text-right">
+                          <button
+                            type="button"
+                            onclick="lessonPlanApp.togglePortalUserActive('${this.escapeHtml(u.id)}', ${Number(u.isActive) ? 'false' : 'true'})"
+                            class="px-2.5 py-1 rounded-lg ${Number(u.isActive) ? 'bg-rose-50 hover:bg-rose-100 text-rose-700' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'} font-bold cursor-pointer"
+                          >
+                            ${Number(u.isActive) ? 'Deactivate' : 'Activate'}
+                          </button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           `}
         </div>
       </div>
