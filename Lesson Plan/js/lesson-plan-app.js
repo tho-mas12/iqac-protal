@@ -785,11 +785,10 @@ class LessonPlanApp {
       if (exactProg.length > 0) {
         list = exactProg;
       } else {
-        const levelMatch = list.filter(c => {
+        list = list.filter(c => {
           const lvl = (c.level || '').toUpperCase();
           return isUG ? lvl === 'UG' : lvl === 'PG';
         });
-        if (levelMatch.length > 0) list = levelMatch;
       }
     }
     return list;
