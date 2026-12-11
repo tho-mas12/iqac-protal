@@ -757,6 +757,76 @@ class LessonPlanApp {
     return result.sort((a, b) => (a.course_code || '').localeCompare(b.course_code || ''));
   }
 
+  getSemesterNum(sem) {
+    const s = (sem || '').toUpperCase().trim();
+    if (s === 'I' || s === '1' || s === 'SEMESTER 1') return 1;
+    if (s === 'II' || s === '2' || s === 'SEMESTER 2') return 2;
+    if (s === 'III' || s === '3' || s === 'SEMESTER 3') return 3;
+    if (s === 'IV' || s === '4' || s === 'SEMESTER 4') return 4;
+    if (s === 'V' || s === '5' || s === 'SEMESTER 5') return 5;
+    if (s === 'VI' || s === '6' || s === 'SEMESTER 6') return 6;
+    return 0;
+  }
+
+  getFilteredCourses(deptName, programme, semester) {
+    let list = this.getDepartmentCourses(deptName);
+    const semNum = this.getSemesterNum(semester);
+    if (semNum > 0) {
+      list = list.filter(c => Number(c.semester_num) === semNum);
+    }
+    const prog = (programme || '').trim();
+    if (prog) {
+      const pLower = prog.toLowerCase();
+      const isUG = this.isUGProgramme(prog);
+      const exactProg = list.filter(c => {
+        const cp = (c.programme || '').toLowerCase().trim();
+        return cp === pLower || cp.includes(pLower) || pLower.includes(cp);
+      });
+      if (exactProg.length > 0) {
+        list = exactProg;
+      } else {
+        const levelMatch = list.filter(c => {
+          const lvl = (c.level || '').toUpperCase();
+          return isUG ? lvl === 'UG' : lvl === 'PG';
+        });
+        if (levelMatch.length > 0) list = levelMatch;
+      }
+    }
+    return list;
+  }
+
+  onProgrammeChange(val) {
+    this.activePlan.programme = val;
+    if (!this.isUGProgramme(val) && this.activePlan.semester === 'VI') {
+      this.activePlan.semester = 'II';
+    }
+    if (!this.isUGProgramme(val) && (this.activePlan.year_class || '').includes('UG')) {
+      this.activePlan.year_class = '';
+    } else if (this.isUGProgramme(val) && (this.activePlan.year_class || '').includes('PG')) {
+      this.activePlan.year_class = '';
+    }
+    this.activePlan.course_code = '';
+    this.activePlan.course_title = '';
+    this.activePlan.fetched_cos = [];
+    this.activePlan.selected_cos = [];
+    this.activePlan.fetched_units = [];
+    this.activePlan.selected_unit = '';
+    this.activePlan.updated_at = new Date().toISOString();
+    this.render();
+  }
+
+  onSemesterChange(val) {
+    this.activePlan.semester = val;
+    this.activePlan.course_code = '';
+    this.activePlan.course_title = '';
+    this.activePlan.fetched_cos = [];
+    this.activePlan.selected_cos = [];
+    this.activePlan.fetched_units = [];
+    this.activePlan.selected_unit = '';
+    this.activePlan.updated_at = new Date().toISOString();
+    this.render();
+  }
+
   onCourseCodeInput(val) {
     this.activePlan.course_code = val;
     this.activePlan.updated_at = new Date().toISOString();
@@ -1556,12 +1626,12 @@ class LessonPlanApp {
 
     return `
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="px-5 py-3.5 bg-gradient-to-r from-indigo-900 to-blue-900 text-white border-b border-indigo-800 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
-            <i data-lucide="timer" class="w-4 h-4 text-indigo-600"></i>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider">Section 2</span>
             <div>
-              <h2 class="text-sm font-black text-slate-900">Class Duration &amp; Stage Timings</h2>
-              <p class="text-[11px] text-slate-500 font-medium">Enter minutes (&gt; 0) for each stage to enable its question. <span class="text-indigo-700 font-bold">Note: To customize, change timing</span></p>
+              <h2 class="text-sm font-black text-white">Class Duration &amp; Stage Timings</h2>
+              <p class="text-[11px] text-indigo-100 font-medium">Enter minutes (&gt; 0) for each stage to enable its question. <span class="text-amber-300 font-bold">Note: To customize, change timing</span></p>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -1649,7 +1719,8 @@ class LessonPlanApp {
     const plan = this.activePlan;
     const deptObj = this.getCurrentDeptObj();
     const facultyList = deptObj.faculty || [];
-    const deptCourses = this.getDepartmentCourses(plan.department_name);
+    const deptCourses = this.getFilteredCourses(plan.department_name, plan.programme, plan.semester);
+    const isUG = this.isUGProgramme(plan.programme);
     const completedCount = this.getCompletionCount();
     const enabledCount = this.getEnabledStageCount();
     const timingInfo = this.getStageTimingMap();
@@ -1773,14 +1844,25 @@ class LessonPlanApp {
             </div>
           </div>
 
+          <!-- Section 1 Highlighted Header -->
+          <div class="mt-4 mb-1 flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider">Section 1</span>
+            <span class="text-xs font-black uppercase tracking-wider text-white">Course &amp; Session Details</span>
+          </div>
+
           <!-- Course & Lesson Header Fields -->
           ${(() => {
             const identityLocked = this.isIdentityLocked();
             const hasDeptOpt = this.departments.some(d => d.name === plan.department_name);
             const facNames = facultyList.map(f => typeof f === 'string' ? f : f.name);
             const hasFacOpt = !plan.faculty_name || facNames.includes(plan.faculty_name);
+            const progs = this.getDepartmentProgrammes(plan.department_name);
+            const hasProg = !plan.programme || progs.includes(plan.programme);
+            const semOpts = isUG ? ['II', 'IV', 'VI'] : ['II', 'IV'];
+            const ycOpts = isUG ? ['I UG', 'II UG', 'III UG'] : ['I PG', 'II PG'];
+            const hasYc = !plan.year_class || ycOpts.includes(plan.year_class);
             return `
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 text-slate-900">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 text-slate-900">
             <div>
               <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">
                 Department ${identityLocked ? '<span class="text-amber-300">(Auto)</span>' : ''}
@@ -1809,11 +1891,35 @@ class LessonPlanApp {
                 ${!hasFacOpt ? `<option value="${this.escapeHtml(plan.faculty_name)}" selected>${this.escapeHtml(plan.faculty_name)}</option>` : ''}
                 ${facNames.map(name => `<option value="${this.escapeHtml(name)}" ${name === plan.faculty_name ? 'selected' : ''}>${this.escapeHtml(name)}</option>`).join('')}
               </select>
-            </div>`;
-          })()}
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Programme *</label>
+              <select
+                id="lp-programme-select"
+                onchange="lessonPlanApp.onProgrammeChange(this.value)"
+                class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+              >
+                <option value="">-- Select Programme --</option>
+                ${!hasProg ? `<option value="${this.escapeHtml(plan.programme)}" selected>${this.escapeHtml(plan.programme)}</option>` : ''}
+                ${progs.map(p => `<option value="${this.escapeHtml(p)}" ${plan.programme === p ? 'selected' : ''}>${this.escapeHtml(p)}</option>`).join('')}
+              </select>
+            </div>
             <div>
               <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">
-                Course Code <span class="text-amber-300">(${deptCourses.length} in Dept)</span>
+                Semester * <span class="text-amber-300">(${isUG ? 'UG: II, IV, VI' : 'PG: II, IV'})</span>
+              </label>
+              <select
+                id="lp-semester-select"
+                onchange="lessonPlanApp.onSemesterChange(this.value)"
+                class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+              >
+                ${semOpts.map(s => `<option value="${s}" ${plan.semester === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">
+                Course Code <span class="text-amber-300">(${deptCourses.length} Found)</span>
               </label>
               ${deptCourses.length > 0 ? `
                 <select
@@ -1863,56 +1969,17 @@ class LessonPlanApp {
                 class="w-full text-xs px-3 py-2 rounded-xl bg-white font-semibold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
               />
             </div>
-
-            <!-- Semester *, Programme *, Year and Class *, Section (Same as Course Plan) -->
-            <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Semester *</label>
-              <select
-                id="lp-semester-select"
-                onchange="lessonPlanApp.updateMetaField('semester', this.value)"
-                class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
-              >
-                <option value="II" ${plan.semester === 'II' || plan.semester === 'Semester II' ? 'selected' : ''}>II</option>
-                <option value="IV" ${plan.semester === 'IV' || plan.semester === 'Semester IV' ? 'selected' : ''}>IV</option>
-                <option value="VI" ${plan.semester === 'VI' || plan.semester === 'Semester VI' ? 'selected' : ''}>VI</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Programme *</label>
-              ${(() => {
-                const progs = this.getDepartmentProgrammes(plan.department_name);
-                const hasProg = !plan.programme || progs.includes(plan.programme);
-                return `
-                  <select
-                    id="lp-programme-select"
-                    onchange="lessonPlanApp.updateMetaField('programme', this.value); lessonPlanApp.render();"
-                    class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
-                  >
-                    <option value="">-- Select Programme --</option>
-                    ${!hasProg ? `<option value="${this.escapeHtml(plan.programme)}" selected>${this.escapeHtml(plan.programme)}</option>` : ''}
-                    ${progs.map(p => `<option value="${this.escapeHtml(p)}" ${plan.programme === p ? 'selected' : ''}>${this.escapeHtml(p)}</option>`).join('')}
-                  </select>
-                `;
-              })()}
-            </div>
             <div>
               <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Year and Class *</label>
-              ${(() => {
-                const isUG = this.isUGProgramme(plan.programme);
-                const ycOpts = isUG ? ['I UG', 'II UG', 'III UG'] : ['I PG', 'II PG'];
-                const hasYc = !plan.year_class || ycOpts.includes(plan.year_class);
-                return `
-                  <select
-                    id="lp-year-class-select"
-                    onchange="lessonPlanApp.updateMetaField('year_class', this.value)"
-                    class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
-                  >
-                    <option value="">-- Choose Year &amp; Class --</option>
-                    ${!hasYc ? `<option value="${this.escapeHtml(plan.year_class)}" selected>${this.escapeHtml(plan.year_class)}</option>` : ''}
-                    ${ycOpts.map(y => `<option value="${y}" ${plan.year_class === y ? 'selected' : ''}>${y}</option>`).join('')}
-                  </select>
-                `;
-              })()}
+              <select
+                id="lp-year-class-select"
+                onchange="lessonPlanApp.updateMetaField('year_class', this.value)"
+                class="w-full text-xs px-3 py-2 rounded-xl bg-white font-bold border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-amber-300"
+              >
+                <option value="">-- Choose Year &amp; Class --</option>
+                ${!hasYc ? `<option value="${this.escapeHtml(plan.year_class)}" selected>${this.escapeHtml(plan.year_class)}</option>` : ''}
+                ${ycOpts.map(y => `<option value="${y}" ${plan.year_class === y ? 'selected' : ''}>${y}</option>`).join('')}
+              </select>
             </div>
             <div>
               <label class="block text-[10px] font-bold uppercase tracking-wider text-indigo-200 mb-1">Section</label>
@@ -1924,7 +1991,8 @@ class LessonPlanApp {
                 <option value="">-- Choose Section --</option>
                 ${['N/A', 'Shift I - Section A', 'Shift I - Section B', 'Shift II - Section A', 'Shift II - Section B', 'Shift II - Section C', 'Shift II - Section D'].map(s => `<option value="${s}" ${plan.section === s ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
-            </div>
+            </div>`;
+          })()}
 
             <div class="sm:col-span-2 lg:col-span-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div>
@@ -2031,31 +2099,31 @@ class LessonPlanApp {
         <!-- Class Duration & Stage Timing Allocation -->
         ${this.renderTimingAllocationCard(timingInfo)}
 
-        <!-- Timeline Bar + Layout Switcher -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <i data-lucide="clock" class="w-4 h-4 text-indigo-600"></i>
-              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Lesson Flow</span>
+        <!-- Timeline Bar + Layout Switcher (Section 3 Highlight) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-5 py-3 bg-gradient-to-r from-indigo-900 to-blue-900 text-white flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider">Section 3</span>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-white">Lesson Flow &amp; Pedagogical Stages</span>
             </div>
-            <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+            <div class="inline-flex rounded-xl bg-white/10 p-1 border border-white/20">
               <button
                 type="button"
                 onclick="lessonPlanApp.setEditorLayout('focused')"
-                class="px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${this.editorLayout === 'focused' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'}"
+                class="px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${this.editorLayout === 'focused' ? 'bg-white text-indigo-900 shadow-xs' : 'text-indigo-100 hover:text-white'}"
               >
                 Step-by-Step
               </button>
               <button
                 type="button"
                 onclick="lessonPlanApp.setEditorLayout('all')"
-                class="px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${this.editorLayout === 'all' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'}"
+                class="px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${this.editorLayout === 'all' ? 'bg-white text-indigo-900 shadow-xs' : 'text-indigo-100 hover:text-white'}"
               >
                 View All 7 Stages
               </button>
             </div>
           </div>
-          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <div class="p-3.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
             ${timelinePills}
           </div>
         </div>
